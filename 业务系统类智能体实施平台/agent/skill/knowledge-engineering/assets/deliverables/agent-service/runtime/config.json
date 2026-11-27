@@ -1,0 +1,8 @@
+{
+  "port": 8321,
+  "host": "0.0.0.0",
+  "upstream_base_url": "",
+  "upstream_model": "",
+  "api_keys_file": "keys.json",
+  "knowledge_dir": "knowledge"
+}

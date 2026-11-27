@@ -1,0 +1,7 @@
+/* compact 样式（D类演练实物）：信息密度优先——收窄版宽、缩小间距与字号、卡片扁平 */
+:root { --ke-pad: 10px; }
+.ke-wrap { max-width: 1400px; padding-inline: 12px; }
+section { margin-block: 14px; }
+.card, [class*="card"] { box-shadow: none !important; border: 1px solid var(--line, #d0d0d0); }
+body { line-height: 1.45; font-size: 0.95rem; }
+h1, h2, h3 { letter-spacing: 0; }

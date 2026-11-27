@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<!-- 知识报告 v2 效果演示 · 八域知识模型 · 单文件 · 零外部依赖 · 深浅色自适应 · 打印友好 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>知识报告 v2 效果演示 · 玖维电子（样例）</title>
+<style>
+/* ===================== 设计令牌 ===================== */
+:root{
+  color-scheme:light dark;
+  --bg:#f2f3f5; --surface:#ffffff; --surface-2:#f6f7f9;
+  --ink:#20242a; --ink-2:#48505a; --muted:#7d858f;
+  --line:#e0e3e8; --line-2:#c8ced6;
+  --accent:#2f6fed;
+  --c-blue:#2f6fed; --c-green:#17945e; --c-orange:#d98a0f; --c-purple:#7a5af5; --c-cyan:#0d9ab8; --c-gray:#64748b;
+  --hi:#d23c2e; --mid:#c77f08; --low:#64748b;
+  --cat:var(--c-gray);
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 2px 6px rgba(16,24,40,.05);
+  --radius:10px;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#141619; --surface:#1b1e22; --surface-2:#22262b;
+    --ink:#e8eaed; --ink-2:#c2c7cd; --muted:#8b939d;
+    --line:#2b3036; --line-2:#3a4048;
+    --accent:#6d9bff;
+    --c-blue:#6d9bff; --c-green:#41ce8f; --c-orange:#eda23c; --c-purple:#a48dfd; --c-cyan:#3fc2d9; --c-gray:#97a3b4;
+    --hi:#f2695c; --mid:#e2a23e; --low:#97a3b4;
+    --shadow:0 1px 3px rgba(0,0,0,.45);
+  }
+}
+/* ===================== 基础 ===================== */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC","Noto Sans CJK SC",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+[hidden]{display:none !important}
+.ke-wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+#ke-error-bar{background:#8c1d18;color:#fff;padding:10px 22px;font-size:13px;font-weight:600;letter-spacing:.02em}
+.ke-banner{
+  background:repeating-linear-gradient(-45deg,#a35a0c,#a35a0c 14px,#93510a 14px,#93510a 28px);
+  color:#fff;text-align:center;padding:7px 12px;font-size:12.5px;letter-spacing:.1em;font-weight:700;
+}
+.ke-banner-sub{opacity:.88;font-weight:400;letter-spacing:.04em;margin-left:10px}
+/* ===================== 元信息头 ===================== */
+.ke-meta-in{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;padding-top:28px;padding-bottom:16px}
+.ke-meta-eyebrow{font-size:11.5px;color:var(--muted);letter-spacing:.2em;font-weight:600}
+.ke-meta h1{margin:6px 0 6px;font-size:24px;font-weight:700;letter-spacing:.01em;line-height:1.3}
+.ke-meta-desc{margin:0;color:var(--ink-2);font-size:13px}
+.ke-meta-chips{display:flex;gap:8px;flex-wrap:wrap}
+.ke-chip-meta{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;display:flex;flex-direction:column;min-width:92px}
+.ke-chip-meta-k{font-size:10.5px;color:var(--muted);letter-spacing:.08em}
+.ke-chip-meta-v{font-size:12.8px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* ===================== 锚点导航 ===================== */
+.ke-nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.ke-nav-in{display:flex;gap:6px;padding-top:8px;padding-bottom:8px;flex-wrap:wrap}
+.ke-nav-a{color:var(--ink-2);text-decoration:none;font-size:12.5px;font-weight:600;padding:5px 13px;border-radius:999px;border:1px solid transparent}
+.ke-nav-a:hover{color:var(--accent);border-color:var(--line)}
+/* ===================== 章节框架 ===================== */
+.ke-section{padding:26px 0 2px;scroll-margin-top:60px}
+.ke-h{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px}
+.ke-layer{font-size:10.5px;font-weight:700;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent);padding:2px 8px;border-radius:4px;letter-spacing:.1em;white-space:nowrap}
+.ke-idx{font-size:12px;color:var(--muted);font-weight:700;font-family:var(--mono)}
+.ke-h h2{margin:0;font-size:17px;font-weight:700;letter-spacing:.01em}
+.ke-sub{font-size:12px;color:var(--muted);margin-left:auto;text-align:right}
+/* ===================== 卡片 ===================== */
+.ke-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px}
+.ke-pad{padding:16px 18px}
+/* ===================== 关键发现 ===================== */
+.ke-findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.ke-finding{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--surface-2)}
+.ke-finding-head{display:flex;align-items:center;gap:8px}
+.ke-finding-head b{font-size:13.5px}
+.ke-finding-lv{margin-left:auto;font-size:10.5px;color:var(--muted);border:1px solid var(--line-2);border-radius:4px;padding:1px 7px;white-space:nowrap}
+.ke-finding-desc{margin:8px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.62}
+.ke-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.ke-lv-hi{background:var(--hi)}
+.ke-lv-mid{background:var(--mid)}
+.ke-lv-low{background:var(--low)}
+/* ===================== 分类色标（痛点六分类，保持不变） ===================== */
+.ke-cat-blue{--cat:var(--c-blue)}
+.ke-cat-green{--cat:var(--c-green)}
+.ke-cat-orange{--cat:var(--c-orange)}
+.ke-cat-purple{--cat:var(--c-purple)}
+.ke-cat-cyan{--cat:var(--c-cyan)}
+.ke-cat-gray{--cat:var(--c-gray)}
+.ke-dot-cat{background:var(--cat)}
+/* ===================== 痛点热力格 ===================== */
+.ke-heat{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ke-heat-cell{border:1px solid var(--line);border-left:4px solid var(--cat);border-radius:8px;padding:12px 14px;min-height:104px}
+.ke-heat-empty{border-style:dashed;border-left-style:solid;opacity:.72}
+.ke-heat-head{display:flex;align-items:center;gap:7px}
+.ke-heat-name{font-weight:600;font-size:13px}
+.ke-heat-n{margin-left:auto;font-size:11px;color:var(--muted)}
+.ke-heat-num{font-size:30px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.ke-heat-lv{display:flex;gap:6px;flex-wrap:wrap}
+.ke-tok{font-size:10.5px;padding:1px 7px;border-radius:4px;font-weight:600;white-space:nowrap}
+.ke-tok-hi{color:var(--hi);background:color-mix(in srgb,var(--hi) 12%,transparent)}
+.ke-tok-mid{color:var(--mid);background:color-mix(in srgb,var(--mid) 14%,transparent)}
+.ke-tok-low{color:var(--low);background:color-mix(in srgb,var(--low) 14%,transparent)}
+.ke-heat-none{font-size:11.5px;color:var(--muted)}
+.ke-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;padding-top:10px;border-top:1px dashed var(--line-2)}
+.ke-lg-item{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-2)}
+/* ===================== 核心指标卡 ===================== */
+.ke-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(228px,1fr));gap:12px}
+.ke-metric{border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--surface-2)}
+.ke-metric-name{font-size:12.5px;color:var(--ink-2);font-weight:600}
+.ke-metric-row{display:flex;align-items:baseline;gap:7px;margin-top:6px;flex-wrap:wrap}
+.ke-metric-val{font-size:34px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.ke-metric-unit{font-size:12.5px;color:var(--muted);font-weight:600}
+.ke-chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.ke-chip-bad{color:#fff;background:var(--hi)}
+.ke-chip-neutral{color:var(--ink-2);border:1px solid var(--line-2)}
+.ke-spark{width:100%;height:auto;display:block;margin-top:8px}
+.ke-spark-line{fill:none;stroke:var(--c-blue);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.ke-spark-dot{fill:var(--c-blue)}
+.ke-metric-meta{margin-top:8px;font-size:11.5px;color:var(--ink-2);font-weight:600}
+.ke-metric-desc{margin-top:2px;font-size:11px;color:var(--muted)}
+/* ===================== 泳道 / 连线 SVG ===================== */
+.ke-scroll{overflow-x:auto;padding:2px 0 8px}
+svg.ke-swim,svg.ke-links{display:block;width:100%;height:auto}
+svg.ke-swim text,svg.ke-links text{font-family:inherit}
+.ke-swim .band{fill:color-mix(in srgb,var(--surface-2) 60%,transparent)}
+.ke-swim .band-alt{fill:transparent}
+.ke-swim .lane-sep{stroke:var(--line);stroke-dasharray:3 4;stroke-width:1}
+.ke-swim .lane-div{stroke:var(--line);stroke-width:1}
+.ke-swim .lane-name{fill:var(--ink);font-size:14.5px;font-weight:700}
+.ke-swim .lane-sub{fill:var(--muted);font-size:10px;font-family:var(--mono)}
+.ke-swim .node-r{fill:var(--surface);stroke:var(--line-2);stroke-width:1}
+.ke-swim .node-t{fill:var(--ink);font-size:12px;font-weight:600;text-anchor:middle}
+.ke-swim .node-a{fill:var(--muted);font-size:9.8px;text-anchor:middle}
+.ke-swim .cap-r{fill:color-mix(in srgb,var(--cat) 13%,var(--surface));stroke:color-mix(in srgb,var(--cat) 42%,transparent);stroke-width:1}
+.ke-swim .cap-hi{stroke:var(--cat);stroke-width:1.7}
+.ke-swim .cap-dot{fill:var(--cat)}
+.ke-swim .cap-t{fill:var(--ink);font-size:10.8px}
+.ke-swim .cap-badge{fill:none;stroke:var(--hi);stroke-width:1.1}
+.ke-swim .cap-badge-t{fill:var(--hi);font-size:9.2px;font-weight:700;text-anchor:middle}
+.ke-swim .cap-badge-mid{fill:var(--muted);font-weight:600}
+.ke-swim .flow{fill:none;stroke:var(--muted);stroke-width:1.3;opacity:.72}
+.ke-arrowhead{fill:var(--muted)}
+.ke-links .lnk{fill:none;stroke:var(--cat);stroke-width:1.5;opacity:.4;transition:opacity .15s,stroke-width .15s}
+.ke-links .lnkg.act .lnk{opacity:.95;stroke-width:2.6}
+.ke-links.hovering .lnk{opacity:.08}
+.ke-links.hovering .lnkg.act .lnk{opacity:.95}
+.ke-links .pl{cursor:default}
+.ke-links .pl-r{fill:color-mix(in srgb,var(--cat) 13%,var(--surface));stroke:color-mix(in srgb,var(--cat) 45%,transparent);stroke-width:1}
+.ke-links .pl.act .pl-r{stroke:var(--cat);stroke-width:1.6}
+.ke-links .cap-dot{fill:var(--cat)}
+.ke-links .cap-t{fill:var(--ink);font-size:11.6px}
+.ke-links .cap-lv{font-size:10px;font-weight:700}
+.ke-links .cap-lv-hi{fill:var(--hi)}
+.ke-links .cap-lv-mid{fill:var(--mid)}
+.ke-links .cap-lv-low{fill:var(--low)}
+.ke-links .dl{cursor:default}
+.ke-links .dl-r{fill:var(--surface);stroke:var(--line-2);stroke-width:1}
+.ke-links .dl:hover .dl-r{stroke:var(--accent);stroke-width:1.4}
+.ke-links .dl-bar{fill:var(--accent)}
+.ke-links .dl-id{fill:var(--accent);font-size:12px;font-weight:700;letter-spacing:.05em;font-family:var(--mono)}
+.ke-links .dl-name{fill:var(--ink);font-size:12.5px;font-weight:700}
+.ke-links .dl-sub{fill:var(--muted);font-size:10px}
+/* ===================== 表格 / 通用 ===================== */
+.ke-note{font-size:12.5px;color:var(--ink-2);background:var(--surface-2);border:1px dashed var(--line-2);border-radius:8px;padding:8px 12px;margin:0 0 12px}
+.ke-table{width:100%;border-collapse:collapse;font-size:12.8px}
+.ke-table th{font-size:11.5px;color:var(--muted);text-align:left;font-weight:600;padding:8px 12px;border-bottom:1.5px solid var(--line-2);letter-spacing:.05em;white-space:nowrap}
+.ke-table td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.ke-table tbody tr:last-child td{border-bottom:none}
+.ke-table tbody tr:hover{background:var(--surface-2)}
+.ke-td-strong{font-weight:600;white-space:nowrap}
+.ke-td-mean{color:var(--ink-2)}
+.ke-td-num{font-family:var(--mono);font-size:12px;white-space:nowrap}
+.ke-td-trend .ke-spark{margin-top:0;min-width:110px}
+.ke-st{--stc:var(--low);font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap;color:var(--stc);background:color-mix(in srgb,var(--stc) 11%,transparent);border:1px solid color-mix(in srgb,var(--stc) 38%,transparent)}
+.ke-st-auto{--stc:var(--c-green)}
+.ke-st-manual{--stc:var(--mid)}
+.ke-st-none{--stc:var(--hi)}
+.ke-st-ok{--stc:var(--c-green)}
+.ke-st-info{--stc:var(--c-blue)}
+.ke-st-warn{--stc:var(--mid)}
+.ke-st-bad{--stc:var(--hi)}
+.ke-st-na{--stc:var(--low)}
+/* 痛点小标签（表内跳转到域 5） */
+.ke-ptag{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--ink-2);border:1px solid var(--line-2);border-radius:4px;padding:0 5px;white-space:nowrap;text-decoration:none;display:inline-block}
+.ke-ptag:hover{color:var(--accent);border-color:var(--accent)}
+/* ===================== 折叠 ===================== */
+details.ke-sec{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;box-shadow:var(--shadow)}
+details.ke-sec summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:13px 18px;user-select:none}
+details.ke-sec summary::-webkit-details-marker{display:none}
+details.ke-sec summary::before{content:'\25B8';color:var(--muted);font-size:12px;transition:transform .15s;font-family:var(--mono)}
+details.ke-sec[open] summary::before{transform:rotate(90deg)}
+details.ke-sec summary:hover{background:var(--surface-2)}
+.ke-sum-title{font-weight:700;font-size:14px}
+.ke-sum-badge{margin-left:auto;font-size:11px;color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.ke-sec-body{padding:6px 18px 16px;border-top:1px dashed var(--line)}
+.ke-h4{margin:14px 0 6px;font-size:13px;color:var(--ink)}
+.ke-h4-first{margin-top:2px}
+.ke-p{font-size:13px;color:var(--ink-2);margin:8px 0}
+.ke-ul{margin:6px 0;padding-left:20px}
+.ke-ul li{margin:3px 0;font-size:12.8px;color:var(--ink-2)}
+.ke-kv td:first-child{width:132px;color:var(--muted);font-weight:600;white-space:nowrap}
+/* 痛点 / 需求卡片 */
+.ke-pain-grid,.ke-demand-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:12px}
+.ke-pain-card{border:1px solid var(--line);border-left:3px solid var(--cat);border-radius:8px;padding:12px 14px;background:var(--surface-2)}
+.ke-pain-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ke-pain-head b{font-size:13.5px}
+.ke-pid{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--cat);border:1px solid color-mix(in srgb,var(--cat) 45%,transparent);background:color-mix(in srgb,var(--cat) 10%,transparent);border-radius:4px;padding:1px 6px;letter-spacing:.05em}
+.ke-chip-lv{margin-left:auto;font-weight:700;padding:1px 8px;border-radius:4px;font-size:10.5px}
+.ke-lv-chip-hi{color:var(--hi);border:1px solid color-mix(in srgb,var(--hi) 45%,transparent);background:color-mix(in srgb,var(--hi) 10%,transparent)}
+.ke-lv-chip-mid{color:var(--mid);border:1px solid color-mix(in srgb,var(--mid) 45%,transparent);background:color-mix(in srgb,var(--mid) 10%,transparent)}
+.ke-lv-chip-low{color:var(--low);border:1px solid color-mix(in srgb,var(--low) 45%,transparent);background:color-mix(in srgb,var(--low) 10%,transparent)}
+.ke-chip-cat{color:var(--ink-2);border:1px solid var(--line-2);font-weight:600;font-size:10.5px;padding:1px 8px;border-radius:4px;white-space:nowrap}
+.ke-pain-lane{font-size:11px;color:var(--muted);margin-top:6px}
+.ke-pain-desc{font-size:12.5px;color:var(--ink-2);margin:6px 0 0}
+.ke-quote{margin:10px 0 0;padding:2px 0 2px 12px;border-left:3px solid color-mix(in srgb,var(--cat) 55%,transparent);font-size:12px;color:var(--ink-2)}
+.ke-demand-card{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:12px 14px;background:var(--surface-2)}
+.ke-demand-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ke-demand-head b{font-size:13.5px}
+.ke-did{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:4px;padding:1px 6px;letter-spacing:.05em}
+.ke-demand-from{font-size:11.5px;color:var(--muted);margin-top:6px}
+.ke-demand-note{font-size:12.5px;color:var(--ink-2);margin:6px 0 0}
+/* ===================== 域 1 产品卡 ===================== */
+.ke-prod-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+.ke-prod{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:13px 15px}
+.ke-prod-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ke-prod-head b{font-size:14.5px}
+.ke-prod-sec{margin:10px 0 4px;font-size:10.5px;color:var(--muted);letter-spacing:.12em;font-weight:700}
+.ke-prod-li{font-size:12.4px;color:var(--ink-2)}
+.ke-tier-row{display:flex;gap:6px;flex-wrap:wrap}
+.ke-tier{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:4px;padding:1px 7px;white-space:nowrap}
+.ke-prod-notes{margin-top:10px;font-size:11.5px;color:var(--muted);border-top:1px dashed var(--line-2);padding-top:7px}
+/* ===================== 域 3 资产卡 / 域 4 系统卡 ===================== */
+.ke-group-h{display:flex;align-items:baseline;gap:10px;margin:2px 0 12px}
+.ke-group-h b{font-size:14px}
+.ke-group-n{font-size:11px;color:var(--muted)}
+.ke-asset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(248px,1fr));gap:12px}
+.ke-asset{border:1px solid var(--line);border-left:3px solid var(--cat);border-radius:8px;padding:12px 14px;background:var(--surface-2)}
+.ke-asset-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ke-asset-head b{font-size:13.5px}
+.ke-asset-spec{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
+.ke-if{margin-left:auto;font-size:10.5px;font-weight:700;padding:1px 8px;border-radius:4px;white-space:nowrap;border:1px solid}
+.ke-if-ok{color:var(--c-green);border-color:color-mix(in srgb,var(--c-green) 45%,transparent);background:color-mix(in srgb,var(--c-green) 10%,transparent)}
+.ke-if-info{color:var(--c-cyan);border-color:color-mix(in srgb,var(--c-cyan) 45%,transparent);background:color-mix(in srgb,var(--c-cyan) 10%,transparent)}
+.ke-if-bad{color:var(--hi);border-color:color-mix(in srgb,var(--hi) 45%,transparent);background:color-mix(in srgb,var(--hi) 10%,transparent)}
+.ke-asset-note{margin:8px 0 0;font-size:12px;color:var(--ink-2);line-height:1.6}
+.ke-star-chip{margin-left:auto;font-size:10.5px;font-weight:700;color:var(--c-orange);border:1px solid color-mix(in srgb,var(--c-orange) 45%,transparent);background:color-mix(in srgb,var(--c-orange) 10%,transparent);border-radius:4px;padding:1px 7px;white-space:nowrap}
+.ke-sys-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(262px,1fr));gap:12px}
+.ke-sys{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:12px 14px}
+.ke-sys-scope{margin-top:8px;font-size:12.4px;color:var(--ink-2)}
+.ke-sys-cap{margin-top:2px;font-size:11px;font-family:var(--mono);color:var(--muted)}
+/* ===================== 域 5 根因假设卡 ===================== */
+.ke-h-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.ke-h-card{border:1px solid var(--line);border-left:3px solid var(--c-purple);border-radius:8px;background:var(--surface-2);padding:12px 14px}
+.ke-hid{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--c-purple);border:1px solid color-mix(in srgb,var(--c-purple) 45%,transparent);background:color-mix(in srgb,var(--c-purple) 10%,transparent);border-radius:4px;padding:1px 6px;letter-spacing:.05em}
+.ke-h-pains{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:9px}
+.ke-h-k,.ke-seg-k{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.14em}
+.ke-h-verify{margin-top:9px;font-size:12.3px;color:var(--ink-2);line-height:1.6}
+.ke-h-verify b{color:var(--muted);font-size:10.5px;letter-spacing:.12em;margin-right:7px}
+/* ===================== 域 7 规则卡 / 案例卡 ===================== */
+.ke-rule,.ke-case{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:13px 15px;margin-bottom:12px}
+.ke-rule:last-child,.ke-case:last-child{margin-bottom:0}
+.ke-rule-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+.ke-rule-head b{font-size:13.5px}
+.ke-rid{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:4px;padding:1px 6px;letter-spacing:.05em}
+.ke-rule-src{margin-left:auto;font-size:11px;color:var(--muted)}
+.ke-rule-flow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.ke-seg{flex:1 1 200px;border:1px dashed var(--line-2);border-radius:8px;padding:9px 12px;background:var(--surface-2);min-width:0}
+.ke-seg .ke-seg-k{margin-bottom:4px}
+.ke-seg-t{font-size:12.3px;color:var(--ink-2);line-height:1.58}
+.ke-arrow{align-self:center;color:var(--muted);font-size:15px;flex:none}
+.ke-case-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px}
+.ke-case-step{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:8px 10px}
+.ke-case-step b{display:block;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.14em;margin-bottom:3px}
+.ke-case-step span{font-size:12px;color:var(--ink-2);line-height:1.5}
+/* ===================== 页脚 / 空态 ===================== */
+.ke-footer{border-top:1px solid var(--line);margin-top:28px;color:var(--muted);font-size:11.5px;line-height:1.9}
+.ke-footer-in{padding-top:16px;padding-bottom:36px}
+.ke-empty{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;padding:14px;border:1px dashed var(--line-2);border-radius:8px;background:var(--surface-2)}
+.ke-empty-mark{font-size:14px;opacity:.7}
+/* ===================== 打印 ===================== */
+@media print{
+  @page{size:A4;margin:12mm}
+  :root{--shadow:none}
+  body{background:#fff}
+  .ke-nav{position:static;backdrop-filter:none}
+  .ke-scroll{overflow:visible}
+  svg.ke-swim,svg.ke-links{min-width:0 !important}
+  .ke-card,details.ke-sec{box-shadow:none;break-inside:avoid}
+  .ke-prod,.ke-asset,.ke-sys,.ke-h-card,.ke-rule,.ke-case,.ke-metric,.ke-finding{box-shadow:none;break-inside:avoid}
+  .ke-section{padding:12px 0 0}
+  .ke-nav-a{color:var(--ink-2)}
+  .ke-sec-body{display:block}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (max-width:900px){.ke-heat{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.ke-heat{grid-template-columns:1fr}.ke-sub{display:none}}
+</style>
+</head>
+<body>
+<div id="ke-error-bar" hidden></div>
+<div class="ke-banner">效果演示 · 非最终模板<span class="ke-banner-sub">｜数据为「玖维电子」样例，仅供视觉评审</span></div>
+<noscript><div style="background:#8c1d18;color:#fff;padding:10px 22px;font-size:13px;font-weight:600">本页数据由 JavaScript 渲染，请启用 JavaScript 后刷新。</div></noscript>
+<div id="ke-app"></div>
+
+<script type="application/json" id="ke-report-data">
+{
+  "meta": {
+    "project": "业务系统类智能体实施平台 · 知识工程",
+    "generator": "knowledge-engineering",
+    "reportType": "业务知识盘点 · 八域知识模型",
+    "company": "玖维电子",
+    "title": "业务知识盘点报告",
+    "subtitle": "印刷电阻产线调研成果 · 八域知识模型：按知识本体分域导航（v2）",
+    "industry": "电子元器件制造 · 印刷（厚膜）电阻",
+    "version": "v2.0-八域（效果演示）",
+    "date": "2026-11-20",
+    "scale": "2 条产线 · 约 280 人"
+  },
+  "findings": [
+    { "level": "高", "title": "质量类波动集中", "desc": "浆料与印刷环节集中了 5/8 的痛点（62.5%），其中 3 项为高等级，直接压制收成率。" },
+    { "level": "高", "title": "数据断层", "desc": "印刷 / 烧结参数人工抄表，5 个关键环节中仅测试环节自动采集。" },
+    { "level": "中", "title": "根因追溯慢", "desc": "一次根因分析平均 3.5 天，61% 的异常工单未找到明确根因。" },
+    { "level": "中", "title": "经验未沉淀", "desc": "判断规则集中于 2 名资深工艺员，无文档化，人员变动即知识流失。" }
+  ],
+  "categories": [
+    { "key": "效率", "color": "blue" },
+    { "key": "质量", "color": "green" },
+    { "key": "成本", "color": "orange" },
+    { "key": "协同", "color": "purple" },
+    { "key": "数据", "color": "cyan" },
+    { "key": "管理", "color": "gray" }
+  ],
+  "pains": [
+    { "id": "P1", "title": "浆料开罐超期", "category": "质量", "level": "高", "lane": "浆料管理", "related": ["纸质单据"],
+      "desc": "浆料开封后超 24h 仍未回罐冷藏，活性下降导致首段印刷阻值漂移，批次间一致性差。",
+      "evidence": "「有时候一罐浆开了一天都没人管，第二天印出来颜色就是不对。」—— 印刷班组长 · 访谈 I-03" },
+    { "id": "P2", "title": "批次粘度无检验记录", "category": "数据", "level": "高", "lane": "浆料管理", "related": ["纸质单据"],
+      "desc": "每批浆料进厂粘度抽检结果仅口头传达，无表单留存，无法回溯批次差异与放行依据。",
+      "evidence": "「粘度测是测了，测完那个数就没了，都在我脑子里。」—— 资深工艺员 · 访谈 I-02" },
+    { "id": "P3", "title": "网版寿命无台账", "category": "管理", "level": "中", "lane": "丝网印刷",
+      "desc": "网版使用次数无记录，靠印刷工手感判断更换时机，膜厚一致性随网版老化波动。",
+      "evidence": "「网版什么时候换？看手感，印出来不对了就换。」—— 印刷操作工 · 访谈 I-04" },
+    { "id": "P4", "title": "印刷参数靠人工抄表", "category": "数据", "level": "高", "lane": "丝网印刷", "related": ["纸质单据"],
+      "desc": "印刷压力、刮刀速度、脱模距离每班手抄一次，漏抄错抄常见，参数与质量结果无法对齐分析。",
+      "evidence": "「抄表这活最烦，一忙就忘，事后想补都补不准。」—— 印刷操作工 · 访谈 I-04" },
+    { "id": "P5", "title": "环境温湿度未监控", "category": "协同", "level": "中", "lane": "丝网印刷",
+      "desc": "车间温湿度无连续记录，冬夏两季印刷一致性差异明显；跨部门排查时各自归因、无数据佐证。",
+      "evidence": "「夏天和冬天印的东西就是不一样，谁也拿不出数据说话。」—— 质量部 · 访谈 I-06" },
+    { "id": "P6", "title": "炉温曲线纸质记录", "category": "数据", "level": "高", "lane": "高温烧结", "related": ["纸质单据"],
+      "desc": "烧结炉温曲线打印成纸质存档，无法与批次、异常关联检索，追溯时靠人工翻档案。",
+      "evidence": "「查三个月前的一条炉温曲线，得去档案柜翻一下午。」—— 烧结炉长 · 访谈 I-05" },
+    { "id": "P7", "title": "调阻参数未留存", "category": "数据", "level": "低", "lane": "激光调阻",
+      "desc": "激光功率、切长等调阻参数随设备会话丢失，良品参数无法复用，调阻返工靠反复试探。",
+      "evidence": "「那台机这次调得准，下次怎么调回去的？没人说得清。」—— 调阻技术员 · 访谈 I-07" },
+    { "id": "P8", "title": "双机台口径不一", "category": "质量", "level": "中", "lane": "测试分选", "related": ["测试机数据库"],
+      "desc": "两台测试分选机校准口径不同，同一批料两台机分档结果不一致，出现过客户投诉批次混档。",
+      "evidence": "「1 号机和 2 号机测同一批料，能差出半个档。」—— 测试组长 · 访谈 I-08" }
+  ],
+  "lanes": [
+    { "name": "浆料管理", "steps": [
+      { "name": "领料 / 开罐", "actor": "仓库管理员", "system": "金蝶 ERP", "pains": ["P1"] },
+      { "name": "批次粘度抽检", "actor": "工艺员", "system": "纸质单据", "pains": ["P2"] },
+      { "name": "配比搅拌", "actor": "操作工", "system": "线下作业" },
+      { "name": "静置熟化", "actor": "操作工", "system": "线下作业" },
+      { "name": "粘度放行", "actor": "质检员", "system": "口头确认" }
+    ]},
+    { "name": "丝网印刷", "steps": [
+      { "name": "网版安装", "actor": "操作工", "system": "线下作业", "pains": ["P3"] },
+      { "name": "参数设定", "actor": "工艺员", "system": "机台面板", "pains": ["P4"] },
+      { "name": "印刷作业", "actor": "操作工", "system": "印刷机" },
+      { "name": "环境点检", "actor": "班组长", "system": "温湿度计目视", "pains": ["P5"] },
+      { "name": "首件检验", "actor": "质检员", "system": "纸质单据" }
+    ]},
+    { "name": "高温烧结", "steps": [
+      { "name": "装炉", "actor": "操作工", "system": "线下作业" },
+      { "name": "曲线设定", "actor": "工艺员", "system": "炉控面板", "pains": ["P6"] },
+      { "name": "烧结执行", "actor": "炉长", "system": "烧结炉" },
+      { "name": "出炉检验", "actor": "质检员", "system": "纸质单据" }
+    ]},
+    { "name": "激光调阻", "steps": [
+      { "name": "上料装夹", "actor": "操作工", "system": "线下作业" },
+      { "name": "程序选择", "actor": "调阻技术员", "system": "调阻机", "pains": ["P7"] },
+      { "name": "激光调阻", "actor": "调阻机", "system": "调阻机" },
+      { "name": "阻值复测", "actor": "测试员", "system": "测试仪" }
+    ]},
+    { "name": "测试分选", "steps": [
+      { "name": "测试机装料", "actor": "操作工", "system": "线下作业" },
+      { "name": "电性能测试", "actor": "测试机", "system": "测试机（自动）" },
+      { "name": "分选档位", "actor": "测试机", "system": "测试机（自动）", "pains": ["P8"] },
+      { "name": "数据入库", "actor": "测试机", "system": "测试机数据库" },
+      { "name": "包装入库", "actor": "包装工", "system": "金蝶 ERP" }
+    ]}
+  ],
+  "demands": [
+    { "id": "D1", "title": "工艺参数数字化采集平台", "from": ["P1", "P3", "P6"], "priority": "P0",
+      "desc": "采集浆料、印刷、烧结关键参数，替代人工抄表与纸质档案，形成可回溯的参数时序库。" },
+    { "id": "D2", "title": "批次全流程数据关联查询", "from": ["P4", "P6"], "priority": "P0",
+      "desc": "以批次号为主线串联五道工序数据，异常追溯从 3.5 天缩短到小时级。" },
+    { "id": "D3", "title": "质量数据自动检验与预警", "from": ["P2", "P7"], "priority": "P1",
+      "desc": "粘度等关键质量数据自动判定，越限即时推送责任人，替代口头放行。" },
+    { "id": "D4", "title": "统一质量口径与 SPC 看板", "from": ["P8", "P5"], "priority": "P1",
+      "desc": "统一双机台校准口径，建立 SPC 控制图，波动提前预警而非事后追责。" }
+  ],
+  "coverage": {
+    "note": "数据覆盖决定方案形态：✅ 自动采集 → 走数据分析 ｜ 📝 人工记录 → 补录后分析 ｜ ❌ 无数据 → 经验规则起步",
+    "rows": [
+      { "lane": "浆料管理", "param": "浆料粘度", "method": "人工抽检、口头传达", "status": "manual",
+        "meaning": "补录后可分析：接入电子表单即可建立批次粘度基线" },
+      { "lane": "丝网印刷", "param": "印刷压力 / 刮刀速度", "method": "每班人工抄表", "status": "manual",
+        "meaning": "补录后可分析：与印刷后阻值联动可定位参数窗口" },
+      { "lane": "高温烧结", "param": "炉温曲线", "method": "纸质曲线图存档", "status": "manual",
+        "meaning": "补录后可分析：数字化后可做曲线相似度比对" },
+      { "lane": "激光调阻", "param": "调阻功率 / 切长参数", "method": "未留存，会话结束即丢失", "status": "none",
+        "meaning": "只能经验规则：无历史数据，先以规则卡固化资深工艺员经验" },
+      { "lane": "测试分选", "param": "阻值 / 精度 / 分档结果", "method": "测试机数据库自动采集", "status": "auto",
+        "meaning": "直接分析：已有连续数据，可直接做 SPC 与档位漂移监测" }
+    ]
+  },
+  "metrics": [
+    { "name": "收成率", "value": "62", "unit": "%", "delta": "↓ 6pp", "deltaTone": "bad",
+      "baseline": "基线 68%", "target": "目标 ≥ 70%", "desc": "合格收入 ÷ 投料收入 · 近 12 个月",
+      "series": [62, 71, 58, 65, 60, 62, 66, 63, 59, 64, 61, 62] },
+    { "name": "根因分析耗时", "value": "3.5", "unit": "天",
+      "baseline": "现状均值", "target": "目标 ≤ 1 天", "desc": "异常工单从开单到根因关闭" },
+    { "name": "跨工序取数", "value": "2", "unit": "小时",
+      "baseline": "现状均值", "target": "目标 ≤ 5 分钟", "desc": "一次追溯需人工跨 5 道工序收集数据" },
+    { "name": "报告制作", "value": "4", "unit": "小时 / 份",
+      "baseline": "现状均值", "target": "目标 ≤ 30 分钟", "desc": "月度质量报告人工汇总制作" }
+  ],
+  "overviewExtra": [
+    { "title": "企业画像", "count": "背景 · 规模 · 系统", "blocks": [
+      { "type": "p", "text": "玖维电子（样例）成立于 2011 年，主营厚膜印刷电阻（贴片），产品供应消费电子与家电模组客户。工厂 2 条产线，月产能约 1.2 亿只；信息化以金蝶 K/3 + 测试机自帽数据库为主，无 MES。近一年因客户提档升级（车规导入），收成率与批次一致性成为经营焦点，发起本次知识盘点。" },
+      { "type": "kv", "rows": [
+        ["企业名称", "玖维电子（样例）"],
+        ["主营产品", "厚膜印刷电阻（贴片）"],
+        ["成立年份", "2011"],
+        ["人员规模", "约 280 人"],
+        ["产线布局", "2 条：浆料 → 丝网印刷 → 高温烧结 → 激光调阻 → 测试分选"],
+        ["体系认证", "ISO 9001"],
+        ["核心系统", "金蝶 K/3 + 测试机自帽数据库；无 MES"]
+      ]}
+    ]},
+    { "title": "洞察依据", "count": "4 条", "blocks": [
+      { "type": "table", "head": ["洞察", "结论", "依据来源"], "rows": [
+        ["洞察 1", "质量类波动集中", "痛点清单分布统计（P1–P8）+ 近 12 月收成率台账"],
+        ["洞察 2", "数据断层", "现场观察（访谈 I-04、I-05）+ 域 4 数据覆盖矩阵"],
+        ["洞察 3", "根因追溯慢", "近一年异常工单统计（金蝶 K/3 导出）"],
+        ["洞察 4", "经验未沉淀", "访谈 I-02（资深工艺员）、I-07（调阻技术员）"]
+      ]}
+    ]}
+  ],
+  "products": [
+    { "name": "常规厚膜片式电阻", "code": "RJ 系列", "status": "量产", "statusTone": "ok",
+      "tiers": [
+        { "tol": "±1%", "basis": "E96 阻值编码" },
+        { "tol": "±5%", "basis": "E24 阻值编码" }
+      ],
+      "qualities": ["阻值范围 1Ω – 10MΩ", "额定功率 1/16W – 1/4W", "温度系数 ≤ ±250 ppm/℃", "耐焊性 / 引出端强度按 GB/T 5729 判定"],
+      "customers": ["消费电子模组厂", "家电控制器厂"],
+      "standards": "判定标准 GB/T 5729",
+      "docs": [ { "name": "判定标准 GB/T 5729", "status": "已收集" } ],
+      "notes": "两条产线共线生产，月产能约 1.2 亿只；±5% 档占产量约 7 成" },
+    { "name": "车规厚膜片式电阻", "code": "RJ-A 系列", "status": "认证在审", "statusTone": "info",
+      "tiers": [
+        { "tol": "±1%", "basis": "E96 · 抗硫 / 抗潮加强" }
+      ],
+      "qualities": ["AEC-Q200 认证推进中", "温度系数 ≤ ±100 ppm/℃", "批次一致性按 PPM 级不良率管控"],
+      "customers": ["车载控制器厂（导入中）"],
+      "standards": "AEC-Q200 · 判定基准 GB/T 5729",
+      "docs": [
+        { "name": "判定标准 GB/T 5729", "status": "已收集" },
+        { "name": "车规客户规格书", "status": "待收集" }
+      ],
+      "notes": "客户提档升级是本次盘点的直接动因；认证审核项与现行检验 SOP 存在 3 处差异待补" }
+  ],
+  "processNote": "参数窗口为现行工艺文件与资深工艺员口述整理（样例）；「记录方式」一列是数据断层的直接证据，与域 4 覆盖矩阵互为印证。",
+  "processParams": [
+    { "lane": "浆料管理", "param": "浆料粘度（旋转粘度计 3# 转子）", "window": "280 – 320 Pa·s", "record": "口头传达，无表单留存", "pain": "P2" },
+    { "lane": "浆料管理", "param": "开罐后回罐冷藏时限", "window": "≤ 24 h", "record": "无记录，凭习惯执行", "pain": "P1" },
+    { "lane": "丝网印刷", "param": "刮刀压力", "window": "4 ± 0.2 kg", "record": "每班人工抄表（纸质）", "pain": "P4" },
+    { "lane": "丝网印刷", "param": "刮刀速度", "window": "180 ± 10 mm/s", "record": "每班人工抄表（纸质）", "pain": "P4" },
+    { "lane": "丝网印刷", "param": "脱模距离", "window": "0.6 ± 0.05 mm", "record": "开机设定后不再复核", "pain": "P4" },
+    { "lane": "丝网印刷", "param": "车间温湿度", "window": "25 ± 3 ℃ · 45 – 65 %RH", "record": "温湿度计目视，无连续记录", "pain": "P5" },
+    { "lane": "高温烧结", "param": "烧结峰值温度", "window": "845 – 855 ℃", "record": "纸质曲线打印归档", "pain": "P6" },
+    { "lane": "高温烧结", "param": "链速（炉体传送）", "window": "22 ± 1 cm/min", "record": "按批次凭经验选档", "pain": "P6" },
+    { "lane": "激光调阻", "param": "激光功率 / 切长", "window": "按产品程序（良品参数未固化）", "record": "会话结束即丢失", "pain": "P7" },
+    { "lane": "测试分选", "param": "分档阈值口径", "window": "±1% / ±5% 档位边界", "record": "机台本地设定，双机台未统一", "pain": "P8" }
+  ],
+  "processNotes": { "title": "关键控制点（现行）", "items": [
+    "浆料粘度放行标准：工艺员口头掌握，无表单（见 P2）",
+    "印刷首件检验：有记录，但参数未同步留存（见 P4）",
+    "烧结曲线档位选择：凭炉号与批次经验匹配（见 P6）",
+    "测试分档口径：双机台不一致（见 P8）"
+  ]},
+  "devices": [
+    { "name": "丝网印刷机", "spec": "半自动 ×2", "iface": "无接口", "tone": "bad",
+      "note": "参数仅机台面板显示，靠人工抄表外带（P4）" },
+    { "name": "链式烧结炉", "spec": "×1（含温控仪）", "iface": "本机存储", "tone": "info",
+      "note": "温控仪仅支持曲线纸质打印，无数字输出（P6）" },
+    { "name": "激光调阻机", "spec": "×2", "iface": "无接口", "tone": "bad",
+      "note": "调阻参数随会话丢失，无法回读复用（P7）" },
+    { "name": "测试分选机", "spec": "×3（2 台参与分选）", "iface": "本机存储 · 可导出", "tone": "ok",
+      "note": "全厂唯一连续数据源；导出靠 U 盘人工搬运，且 2 台分选机校准口径未统一（P8）" }
+  ],
+  "roles": [
+    { "role": "资深工艺员", "qty": "2 人", "star": true,
+      "note": "浆料放行、烧结配档、根因分析的核心经验持有者，域 7 规则卡的主要来源" },
+    { "role": "班组长", "qty": "4 人",
+      "note": "现场调度与首件确认，人工抄表的执行责任人（P4 相关）" },
+    { "role": "产线主管", "qty": "4 人",
+      "note": "排产、交期与现场调度，收成率指标的部门责任方" },
+    { "role": "质检员", "qty": "8 人",
+      "note": "首件与过程检验，检验记录的记录与维护方" },
+    { "role": "设备工程师", "qty": "3 人",
+      "note": "网版、炉体、激光设备维护，设备接口能力现状提供方" },
+    { "role": "仓库管理员", "qty": "2 人",
+      "note": "浆料领用与开罐发放，浆料批次管理第一环（P1 相关）" }
+  ],
+  "materials": [
+    { "name": "浆料（导电 / 电阻）", "mgmt": "批次管理", "pains": ["P1", "P2"],
+      "note": "进厂批次号人工登记；开罐时间无记录（P1），粘度抽检口头放行（P2）；冷藏回罐时限 24h 无监督手段" },
+    { "name": "网版", "mgmt": "寿命管理", "pains": ["P3"],
+      "note": "使用次数无台账，按手感判断更换时机（P3）；新网版上机无膜厚基准验收" }
+  ],
+  "systems": [
+    { "name": "金蝶 K/3（ERP）", "tag": "在用", "tone": "ok", "scope": "进销存 · 财务 · 工单",
+      "capability": "结构化数据 · 标准接口可对接",
+      "note": "领料、入库、工单数据齐全，是批次主线（D2）的候选数据源" },
+    { "name": "测试机自帽数据库 ×3", "tag": "在用", "tone": "warn", "scope": "测试分选",
+      "capability": "本机存储 · 仅本机查询 · 可人工导出 CSV",
+      "note": "全厂唯一连续数据源，流出全靠 U 盘人工导出（见下方接口清单）" },
+    { "name": "MES", "tag": "无", "tone": "na", "scope": "—",
+      "capability": "—",
+      "note": "建议以轻量采集层过渡（对应 D1），暂不直接上 MES" },
+    { "name": "纸质台账 / Excel", "tag": "在用", "tone": "warn", "scope": "工艺参数 · 检验记录",
+      "capability": "分散存储 · 无版本管理",
+      "note": "逐步电子化，是 D1 的落地对象" }
+  ],
+  "interfaceNote": "接口文档尚未建立，下表接口现状为调研还原；当前系统间无自动接口，数据全部依赖人工搬运。",
+  "dataflows": [
+    { "flow": "测试机数据库 → 质量月报", "items": "阻值 / 分档 / 收成率原始数据", "way": "U 盘导出 CSV → Excel 人工汇总", "freq": "每月", "kind": "手工" },
+    { "flow": "金蝶 K/3 → 生产统计报表", "items": "领料 / 入库 / 工单", "way": "系统内置报表导出", "freq": "每周 / 按需", "kind": "手工" },
+    { "flow": "印刷机面板 → 抄表本", "items": "压力 / 速度 / 脱模距离", "way": "纸质抄表", "freq": "每班", "kind": "手工" },
+    { "flow": "烧结炉温控仪 → 档案柜", "items": "炉温曲线", "way": "纸质打印归档", "freq": "每炉", "kind": "手工" },
+    { "flow": "浆料抽检 → 工艺员个人判断", "items": "批次粘度", "way": "口头传达（无表单）", "freq": "每批次", "kind": "手工" }
+  ],
+  "hypoNote": "根因假设（H*）为调研期推断，按验证路径求证；已验证的转入域 7 沉淀为规则卡 / 案例卡。",
+  "hypotheses": [
+    { "id": "H1", "title": "浆料开罐超期导致膜厚漂移", "pains": ["P1"], "status": "待验证",
+      "verify": "粘度留样复测 + 对比试验：超期组与即用组各 5 批对比首段阻值分布" },
+    { "id": "H2", "title": "网版老化导致膜厚一致性波动", "pains": ["P3"], "status": "待验证",
+      "verify": "网版编号并记录使用次数，按 0–2 万 / 2–4 万 / 4 万+ 次分三组抽测膜厚" },
+    { "id": "H3", "title": "烧结曲线档位与批次失配导致阻值批量偏移", "pains": ["P6"], "status": "待验证",
+      "verify": "炉温曲线数字化后做相似度比对，与当批阻值分布对齐分析" },
+    { "id": "H4", "title": "双机台校准口径漂移导致分档不一致", "pains": ["P8"], "status": "验证中",
+      "verify": "同一批次 500 只双机交叉复测，比对档位差异与偏移方向" }
+  ],
+  "metricNote": "口径与责任人来自部门负责人访谈（样例）；收成率趋势与域 0 指标卡同源。",
+  "metricTable": [
+    { "name": "收成率", "def": "合格收入 ÷ 投料收入", "value": "62%", "baseline": "68%（近 12 月起点）", "target": "≥ 70%", "cycle": "月度", "owner": "生产部 · 产线主管",
+      "series": [62, 71, 58, 65, 60, 62, 66, 63, 59, 64, 61, 62] },
+    { "name": "根因分析耗时", "def": "异常工单开单至根因关闭", "value": "3.5 天", "baseline": "—", "target": "≤ 1 天", "cycle": "按单统计", "owner": "工艺部" },
+    { "name": "跨工序取数", "def": "单次追溯跨 5 道工序的数据收集", "value": "2 小时", "baseline": "—", "target": "≤ 5 分钟", "cycle": "按次", "owner": "质量部" },
+    { "name": "报告制作", "def": "月度质量报告人工汇总", "value": "4 小时 / 份", "baseline": "—", "target": "≤ 30 分钟", "cycle": "每月", "owner": "质量部" }
+  ],
+  "ruleNote": "规则卡 = 信号 → 推断 → 动作 三段式，来源标注到人；验证进展见域 5 假设卡。",
+  "rules": [
+    { "id": "R1", "pains": ["P2"], "source": "资深工艺员 · 访谈 I-02",
+      "signal": "浆料批次粘度低于 300 Pa·s（3# 转子复测仍低）",
+      "infer": "怀疑该批印刷膜厚偏薄",
+      "action": "对比该批收成率与良品阻值分布；必要时隔离降级使用" },
+    { "id": "R2", "pains": ["P3", "P4"], "source": "印刷班组长 · 现场口述",
+      "signal": "印刷首件阻值中位值偏离目标 ±10%",
+      "infer": "网版寿命到期，或刮刀压力漂移",
+      "action": "目检网版开孔堵塞情况，回退核对抄表压力记录，异常则换网版重校" },
+    { "id": "R3", "pains": ["P5"], "source": "资深工艺员 · 访谈 I-02",
+      "signal": "11 月 – 2 月首件合格率连续下滑",
+      "infer": "车间温度低于作业窗口下限",
+      "action": "升温至 25 ± 3 ℃ 并保温 30 分钟后，再恢复批量印刷" },
+    { "id": "R4", "pains": ["P8"], "source": "测试组长 · 访谈 I-08",
+      "signal": "同批次双测试机分档差异 ≥ 半档",
+      "infer": "机台校准口径漂移",
+      "action": "停线交叉复测，用标准样片重新校准后再放行" }
+  ],
+  "caseNote": "案例卡 = 异常工单五元组：现象 → 怀疑 → 验证 → 根因 → 处置；选自 8D 报告与工单记录（登记见下表）。",
+  "cases": [
+    { "id": "C1", "title": "某批次收成率骤降至 48%", "when": "2026-08 · 工单 QX-2608-17", "steps": [
+      ["现象", "±5% 档某批次收成率骤降至 48%（正常约 62%）"],
+      ["怀疑", "浆料批次异常"],
+      ["验证", "追溯开罐记录缺失；留存样复测粘度 268 Pa·s，低于窗口下限"],
+      ["根因", "开罐超期 > 24 h，浆料活性下降（P1）"],
+      ["处置", "整批报废重投；试行「开罐时间登记表」，2 周后因无人填写废止"]
+    ]},
+    { "id": "C2", "title": "客户投诉批次混档", "when": "2026-05 · 8D 报告 #1", "steps": [
+      ["现象", "客户来料检验发现 ±1% 档混入 ±5% 阻值"],
+      ["怀疑", "2# 测试机故障"],
+      ["验证", "同批 500 只双机交叉复测，档位差异达半档"],
+      ["根因", "双机台校准口径不一致（P8）"],
+      ["处置", "全批复检挑出混档品；「双机比对」形成口头流程，未文档化"]
+    ]}
+  ],
+  "docNote": "现状四档：已收集 / 已拍照（影像件）/ 待收集 / 缺失待建；登记随调研滚动更新，是知识入库的前置清单。",
+  "docs": [
+    { "name": "检验 SOP（印刷 / 烧结 / 测试）", "type": "制度文档", "domain": "工艺", "status": "已收集" },
+    { "name": "烧结炉温记录表（纸质档案）", "type": "记录表单", "domain": "资产", "status": "已拍照" },
+    { "name": "系统接口文档", "type": "技术文档", "domain": "业务系统与数据", "status": "缺失待建" },
+    { "name": "浆料进厂检验标准", "type": "制度文档", "domain": "资产", "status": "待收集" },
+    { "name": "判定标准 GB/T 5729", "type": "标准文献", "domain": "产品", "status": "已收集" },
+    { "name": "8D 报告 ×2（2026-05 混档 · 2026-08 收成率）", "type": "质量档案", "domain": "问题与机会", "status": "已收集" },
+    { "name": "质量月报（近 12 期）", "type": "统计报表", "domain": "指标基线", "status": "已收集" },
+    { "name": "网版寿命台账", "type": "台账", "domain": "资产", "status": "待建立" }
+  ],
+  "footer": {
+    "generatedBy": "知识工程实施 Agent 生成 · 八域知识模型 v2 · 2026-11-20",
+    "sources": "资料来源：调研访谈记录 I-01 ~ I-08 ｜ 现场观察记录 ｜ 金蝶 K/3 与测试机导出数据（样例整理，接口文档尚未建立）",
+    "fine": "单文件演示稿 · 零外部依赖 · 深浅色自适应 · 打印时自动展开折叠、泳道横向铺开"
+  }
+}
+</script>
+
+<script>
+'use strict';
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  var CAT_COLOR = { '效率': 'blue', '质量': 'green', '成本': 'orange', '协同': 'purple', '数据': 'cyan', '管理': 'gray' };
+  var CAT_ORDER = ['效率', '质量', '成本', '协同', '数据', '管理'];
+  var LV = { '高': 'hi', '中': 'mid', '低': 'low' };
+  var STATUS = {
+    auto:   { cls: 'ke-st-auto',   label: '✅ 自动采集' },
+    manual: { cls: 'ke-st-manual', label: '📝 人工记录' },
+    none:   { cls: 'ke-st-none',   label: '❌ 无数据' }
+  };
+  var TONE = { ok: 'ke-st-ok', info: 'ke-st-info', warn: 'ke-st-warn', bad: 'ke-st-bad', na: 'ke-st-na' };
+  var H_ST = { '待验证': 'ke-st-warn', '验证中': 'ke-st-info', '已验证': 'ke-st-ok', '已排除': 'ke-st-na' };
+  var DOC_ST = { '已收集': 'ke-st-ok', '已拍照': 'ke-st-ok', '待收集': 'ke-st-warn', '待建立': 'ke-st-warn', '缺失待建': 'ke-st-bad' };
+  var KIND = { '自动': 'ke-st-ok', '手工': 'ke-st-warn' };
+  var IF_TONE = { ok: 'ke-if-ok', info: 'ke-if-info', bad: 'ke-if-bad' };
+
+  /* ---------- 八域结构（导航与章节框架；组件内容全部来自 #ke-report-data） ---------- */
+  var DOMAINS = [
+    { id: 'dom-overview',  no: '0', name: '全景',          idx: 'PANORAMA',  sub: '仪表盘 · 关键发现 / 痛点热力 / 核心指标' },
+    { id: 'dom-product',   no: '1', name: '产品',          idx: 'PRODUCT',   sub: '产品卡 · 规格档 / 质量特性 / 客户 / 关联文档' },
+    { id: 'dom-process',   no: '2', name: '工艺',          idx: 'PROCESS',   sub: '流程-痛点泳道 × 工序参数窗口' },
+    { id: 'dom-asset',     no: '3', name: '资产',          idx: 'ASSET',     sub: '设备台账 / 人员角色 / 物料管理' },
+    { id: 'dom-system',    no: '4', name: '业务系统与数据', idx: 'SYSTEM',    sub: '系统卡 · 接口与数据流 · 数据覆盖' },
+    { id: 'dom-issue',     no: '5', name: '问题与机会',     idx: 'ISSUES',    sub: '痛点 → 需求连线 · 根因假设' },
+    { id: 'dom-metric',    no: '6', name: '指标基线',       idx: 'METRICS',   sub: '口径 / 现状 / 基线 / 目标 / 责任人' },
+    { id: 'dom-knowledge', no: '7', name: '经验与知识资产', idx: 'KNOWLEDGE', sub: '规则卡 · 案例卡 · 文档资产登记' }
+  ];
+
+  /* ---------- 基础工具 ---------- */
+  function errBar(msg) {
+    var b = document.getElementById('ke-error-bar');
+    if (!b) return;
+    b.textContent = '渲染出错：' + msg;
+    b.hidden = false;
+  }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+  function sv(tag, attrs) {
+    var n = document.createElementNS(NS, tag);
+    if (attrs) for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+  function svText(parent, x, y, cls, text, attrs) {
+    var t = sv('text', { x: x, y: y, 'class': cls || '' });
+    if (attrs) for (var k in attrs) t.setAttribute(k, attrs[k]);
+    t.textContent = (text === undefined || text === null) ? '' : String(text);
+    parent.appendChild(t);
+    return t;
+  }
+  function txt(v, fb) {
+    if (v === undefined || v === null || v === '') return fb === undefined ? '—' : fb;
+    return String(v);
+  }
+  function emptyBox(parent, msg) {
+    var d = el('div', 'ke-empty');
+    d.appendChild(el('span', 'ke-empty-mark', '∅'));
+    d.appendChild(el('span', null, msg || '暂无数据'));
+    parent.appendChild(d);
+    return d;
+  }
+  function tw(s, fs) { /* 中文按全宽、ASCII 按 0.56 估宽，仅用于布局 */
+    var w = 0; s = String(s === undefined || s === null ? '' : s);
+    for (var i = 0; i < s.length; i++) w += s.charCodeAt(i) > 255 ? fs : fs * 0.56;
+    return w;
+  }
+  function step(container, name, fn) {
+    try { fn(); }
+    catch (e) {
+      var c = el('div', 'ke-card ke-pad');
+      emptyBox(c, '「' + name + '」渲染失败：' + (e && e.message ? e.message : e));
+      container.appendChild(c);
+      if (window.console && console.error) console.error(e);
+    }
+  }
+  function painTag(pid) {
+    var a = el('a', 'ke-ptag', txt(pid));
+    a.setAttribute('href', '#dom-issue');
+    a.setAttribute('title', '跳转到域 5 · 问题与机会');
+    return a;
+  }
+  function sectionShell(app, id, layer, idx, title, sub) {
+    var sec = el('section', 'ke-section');
+    if (id) sec.id = id;
+    var w = el('div', 'ke-wrap');
+    var h = el('div', 'ke-h');
+    h.appendChild(el('span', 'ke-layer', layer));
+    if (idx) h.appendChild(el('span', 'ke-idx', idx));
+    h.appendChild(el('h2', null, title));
+    if (sub) h.appendChild(el('span', 'ke-sub', sub));
+    w.appendChild(h);
+    sec.appendChild(w);
+    app.appendChild(sec);
+    return w;
+  }
+
+  /* ---------- 元信息头 + 导航 ---------- */
+  function rMeta(app, data) {
+    var m = data.meta || {};
+    var header = el('header', 'ke-meta');
+    var w = el('div', 'ke-wrap ke-meta-in');
+    var left = el('div', 'ke-meta-l');
+    left.appendChild(el('div', 'ke-meta-eyebrow', txt(m.reportType, '业务知识盘点')));
+    left.appendChild(el('h1', null, txt(m.company, '—') + ' · ' + txt(m.title, '知识报告')));
+    if (m.subtitle) left.appendChild(el('p', 'ke-meta-desc', m.subtitle));
+    w.appendChild(left);
+    var chips = el('div', 'ke-meta-chips');
+    [['企业', m.company], ['行业', m.industry], ['版本', m.version], ['生成日期', m.date], ['样例规模', m.scale]].forEach(function (p) {
+      var c = el('div', 'ke-chip-meta');
+      c.appendChild(el('span', 'ke-chip-meta-k', p[0]));
+      c.appendChild(el('span', 'ke-chip-meta-v', txt(p[1])));
+      chips.appendChild(c);
+    });
+    w.appendChild(chips);
+    header.appendChild(w);
+    app.appendChild(header);
+  }
+  function rNav() {
+    var nav = el('nav', 'ke-nav');
+    var w = el('div', 'ke-wrap ke-nav-in');
+    DOMAINS.forEach(function (d) {
+      var a = el('a', 'ke-nav-a', d.no + ' · ' + d.name);
+      a.setAttribute('href', '#' + d.id);
+      w.appendChild(a);
+    });
+    nav.appendChild(w);
+    return nav;
+  }
+
+  /* ---------- 域 0 关键发现 ---------- */
+  function rFindings(sec, data) {
+    var card = el('div', 'ke-card ke-pad');
+    var list = data.findings;
+    if (!list || !list.length) { emptyBox(card, '暂无关键发现'); sec.appendChild(card); return; }
+    var grid = el('div', 'ke-findings');
+    list.forEach(function (f) {
+      var it = el('div', 'ke-finding');
+      var head = el('div', 'ke-finding-head');
+      head.appendChild(el('span', 'ke-dot ke-lv-' + (LV[f.level] || 'low')));
+      head.appendChild(el('b', null, txt(f.title, '未命名发现')));
+      head.appendChild(el('span', 'ke-finding-lv', txt(f.level)));
+      it.appendChild(head);
+      it.appendChild(el('p', 'ke-finding-desc', txt(f.desc, '暂无说明')));
+      grid.appendChild(it);
+    });
+    card.appendChild(grid);
+    sec.appendChild(card);
+  }
+
+  /* ---------- 域 0 痛点热力格 ---------- */
+  function legendRow() {
+    var lg = el('div', 'ke-legend');
+    CAT_ORDER.forEach(function (c) {
+      var it = el('span', 'ke-lg-item ke-cat-' + (CAT_COLOR[c] || 'gray'));
+      it.appendChild(el('span', 'ke-dot ke-dot-cat'));
+      it.appendChild(el('span', null, c));
+      lg.appendChild(it);
+    });
+    ['高', '中', '低'].forEach(function (l) {
+      var it = el('span', 'ke-lg-item');
+      it.appendChild(el('span', 'ke-dot ke-lv-' + LV[l]));
+      it.appendChild(el('span', null, l + '等级'));
+      lg.appendChild(it);
+    });
+    return lg;
+  }
+  function rHeat(sec, data) {
+    var card = el('div', 'ke-card ke-pad');
+    var pains = data.pains || [];
+    var cats = (data.categories && data.categories.length)
+      ? data.categories.map(function (c) { return c.key; })
+      : CAT_ORDER;
+    var stats = {};
+    cats.forEach(function (c) { stats[c] = { n: 0, hi: 0, mid: 0, low: 0, score: 0 }; });
+    pains.forEach(function (p) {
+      var s = stats[p.category]; if (!s) return;
+      s.n++;
+      if (p.level === '高') { s.hi++; s.score += 3; }
+      else if (p.level === '中') { s.mid++; s.score += 1.5; }
+      else { s.low++; s.score += 1; }
+    });
+    var max = 0;
+    cats.forEach(function (c) { if (stats[c].score > max) max = stats[c].score; });
+    var grid = el('div', 'ke-heat');
+    cats.forEach(function (c) {
+      var s = stats[c];
+      var cell = el('div', 'ke-heat-cell ke-cat-' + (CAT_COLOR[c] || 'gray') + (s.n === 0 ? ' ke-heat-empty' : ''));
+      var head = el('div', 'ke-heat-head');
+      head.appendChild(el('span', 'ke-dot ke-dot-cat'));
+      head.appendChild(el('span', 'ke-heat-name', c));
+      head.appendChild(el('span', 'ke-heat-n', s.n + ' 项'));
+      cell.appendChild(head);
+      cell.appendChild(el('div', 'ke-heat-num', String(s.n)));
+      if (s.n > 0) {
+        var lv = el('div', 'ke-heat-lv');
+        if (s.hi) lv.appendChild(el('span', 'ke-tok ke-tok-hi', '高 ' + s.hi));
+        if (s.mid) lv.appendChild(el('span', 'ke-tok ke-tok-mid', '中 ' + s.mid));
+        if (s.low) lv.appendChild(el('span', 'ke-tok ke-tok-low', '低 ' + s.low));
+        cell.appendChild(lv);
+        if (max > 0) {
+          var a = Math.round(9 + 19 * (s.score / max));
+          cell.style.background = 'color-mix(in srgb, var(--cat) ' + a + '%, transparent)';
+        }
+      } else {
+        cell.appendChild(el('div', 'ke-heat-none', '暂无该类痛点'));
+      }
+      grid.appendChild(cell);
+    });
+    card.appendChild(grid);
+    card.appendChild(legendRow());
+    sec.appendChild(card);
+  }
+
+  /* ---------- 域 0 核心指标卡（趋势线） ---------- */
+  function spark(series) {
+    var W = 180, H = 46, P = 7;
+    var min = Math.min.apply(null, series), max = Math.max.apply(null, series);
+    if (max === min) max = min + 1;
+    var n = series.length;
+    var pts = series.map(function (v, i) {
+      var x = P + (W - 2 * P) * (n === 1 ? 0.5 : i / (n - 1));
+      var y = H - P - (H - 2 * P) * (v - min) / (max - min);
+      return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+    });
+    var s = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, 'class': 'ke-spark', 'aria-hidden': 'true' });
+    s.appendChild(sv('polyline', { points: pts.map(function (p) { return p.join(','); }).join(' '), 'class': 'ke-spark-line' }));
+    var last = pts[pts.length - 1];
+    s.appendChild(sv('circle', { cx: last[0], cy: last[1], r: 2.6, 'class': 'ke-spark-dot' }));
+    return s;
+  }
+  function rMetrics(sec, data) {
+    var card = el('div', 'ke-card ke-pad');
+    var ms = data.metrics;
+    if (!ms || !ms.length) { emptyBox(card, '暂无指标数据'); sec.appendChild(card); return; }
+    var grid = el('div', 'ke-metrics');
+    ms.forEach(function (m) {
+      var c = el('div', 'ke-metric');
+      c.appendChild(el('div', 'ke-metric-name', txt(m.name, '未命名指标')));
+      var row = el('div', 'ke-metric-row');
+      row.appendChild(el('span', 'ke-metric-val', txt(m.value, '—')));
+      if (m.unit) row.appendChild(el('span', 'ke-metric-unit', m.unit));
+      if (m.delta) row.appendChild(el('span', 'ke-chip ' + (m.deltaTone === 'bad' ? 'ke-chip-bad' : 'ke-chip-neutral'), m.delta));
+      c.appendChild(row);
+      if (m.series && m.series.length > 1) c.appendChild(spark(m.series));
+      var meta = [m.baseline, m.target].filter(function (x) { return x; }).join(' ｜ ');
+      if (meta) c.appendChild(el('div', 'ke-metric-meta', meta));
+      if (m.desc) c.appendChild(el('div', 'ke-metric-desc', m.desc));
+      grid.appendChild(c);
+    });
+    card.appendChild(grid);
+    sec.appendChild(card);
+  }
+
+  /* ---------- 域 2 流程-痛点泳道图 ---------- */
+  function rSwim(sec, data) {
+    var card = el('div', 'ke-card');
+    var lanes = data.lanes;
+    if (!lanes || !lanes.length) { card.className += ' ke-pad'; emptyBox(card, '暂无流程泳道数据'); sec.appendChild(card); return; }
+    var pmap = {};
+    (data.pains || []).forEach(function (p) { pmap[p.id] = p; });
+
+    var LBL = 118, NODE_W = 128, NODE_H = 46, GAP_STEP = 22, LANE_H = 88, LANE_GAP = 34, TOP = 14, PADR = 20;
+    var X0 = LBL + 10;
+
+    function capW(p) {
+      var label = p.id + ' ' + txt(p.title, '未命名');
+      var badge = p.level === '高' ? 18 : 14;
+      return Math.ceil(9 + 8 + tw(label, 10.8) + 7 + badge + 8);
+    }
+
+    /* 第一遍：布局测量 */
+    var layout = [], maxEnd = 0;
+    lanes.forEach(function (lane) {
+      var x = X0, items = [];
+      (lane.steps || []).forEach(function (st) {
+        var item = { st: st, x: x, caps: [] };
+        var cx = x + NODE_W;
+        (st.pains || []).forEach(function (pid) {
+          var p = pmap[pid]; if (!p) return;
+          var w = capW(p);
+          item.caps.push({ p: p, x: cx + 9, w: w });
+          cx += 9 + w + 11;
+        });
+        x = cx + GAP_STEP;
+        items.push(item);
+      });
+      var end = items.length ? items[items.length - 1].x + NODE_W : X0;
+      var capEnd = end;
+      items.forEach(function (it) { it.caps.forEach(function (c) { capEnd = Math.max(capEnd, c.x + c.w); }); });
+      maxEnd = Math.max(maxEnd, capEnd);
+      layout.push({ lane: lane, items: items, end: end, capEnd: capEnd });
+    });
+
+    var W = Math.ceil(maxEnd + PADR);
+    var H = Math.ceil(TOP + lanes.length * LANE_H + (lanes.length - 1) * LANE_GAP + 18);
+
+    var svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, 'class': 'ke-swim', role: 'img', 'aria-label': '流程-痛点泳道图' });
+    svg.style.minWidth = W + 'px';
+
+    var defs = sv('defs');
+    var mk = sv('marker', { id: 'ke-arrow', viewBox: '0 0 10 10', refX: '8.5', refY: '5', markerWidth: '6.5', markerHeight: '6.5', orient: 'auto-start-reverse' });
+    mk.appendChild(sv('path', { d: 'M0,0 L10,5 L0,10 Z', 'class': 'ke-arrowhead' }));
+    defs.appendChild(mk);
+    svg.appendChild(defs);
+
+    /* 泳道底带 + 分隔 */
+    layout.forEach(function (L, li) {
+      var y = TOP + li * (LANE_H + LANE_GAP);
+      svg.appendChild(sv('rect', { x: 0, y: y, width: W, height: LANE_H, rx: 8, 'class': 'band' + (li % 2 ? ' band-alt' : '') }));
+    });
+    svg.appendChild(sv('line', { x1: LBL, y1: TOP, x2: LBL, y2: H - 18, 'class': 'lane-div' }));
+    layout.forEach(function (L, li) {
+      var y = TOP + li * (LANE_H + LANE_GAP);
+      if (li < layout.length - 1) {
+        svg.appendChild(sv('line', { x1: 0, y1: y + LANE_H + LANE_GAP / 2, x2: W, y2: y + LANE_H + LANE_GAP / 2, 'class': 'lane-sep' }));
+      }
+    });
+
+    /* 泳道标签 + 步骤节点 + 痛点胶囊 */
+    layout.forEach(function (L, li) {
+      var y = TOP + li * (LANE_H + LANE_GAP);
+      var cy = y + LANE_H / 2;
+      svText(svg, 16, cy - 2, 'lane-name', txt(L.lane.name, '未命名工序'));
+      svText(svg, 16, cy + 15, 'lane-sub', '工序 ' + (li + 1) + '/' + layout.length);
+      L.items.forEach(function (it) {
+        var g = sv('g', { 'class': 'node' });
+        g.appendChild(sv('rect', { x: it.x, y: cy - NODE_H / 2, width: NODE_W, height: NODE_H, rx: 8, 'class': 'node-r' }));
+        svText(g, it.x + NODE_W / 2, cy - 3, 'node-t', txt(it.st.name, '步骤'));
+        if (it.st.actor) svText(g, it.x + NODE_W / 2, cy + 13, 'node-a', it.st.actor);
+        svg.appendChild(g);
+        it.caps.forEach(function (c) {
+          var p = c.p;
+          var gx = sv('g', { 'class': 'cap ke-cat-' + (CAT_COLOR[p.category] || 'gray') });
+          gx.appendChild(sv('rect', { x: c.x, y: cy - 11, width: c.w, height: 22, rx: 11, 'class': 'cap-r' + (p.level === '高' ? ' cap-hi' : '') }));
+          gx.appendChild(sv('circle', { cx: c.x + 13, cy: cy, r: 3.2, 'class': 'cap-dot' }));
+          svText(gx, c.x + 21, cy + 3.6, 'cap-t', p.id + ' ' + txt(p.title, ''));
+          var bw = p.level === '高' ? 18 : 14;
+          var bx = c.x + c.w - bw - 5;
+          if (p.level === '高') {
+            gx.appendChild(sv('rect', { x: bx, y: cy - 7.5, width: bw, height: 15, rx: 7.5, 'class': 'cap-badge' }));
+            svText(gx, bx + bw / 2, cy + 3.4, 'cap-badge-t', '高');
+          } else {
+            svText(gx, bx + bw / 2, cy + 3.4, 'cap-badge-t cap-badge-mid', txt(p.level, ''));
+          }
+          var tip = sv('title');
+          tip.textContent = p.id + ' ' + txt(p.title, '') + '（' + txt(p.level, '') + '·' + txt(p.category, '') + '）' + (p.desc ? '：' + p.desc : '');
+          gx.appendChild(tip);
+          svg.appendChild(gx);
+        });
+      });
+    });
+
+    /* 泳道间流向箭头（右出 → 折返 → 下一道工序首节点入） */
+    for (var i = 0; i < layout.length - 1; i++) {
+      var yA = TOP + i * (LANE_H + LANE_GAP), yB = TOP + (i + 1) * (LANE_H + LANE_GAP);
+      var cyA = yA + LANE_H / 2;
+      var xFrom = layout[i].capEnd + 8;
+      var xTurn = Math.min(xFrom + 26, W - 6);
+      var yMid = yA + LANE_H + LANE_GAP / 2;
+      var xTarget = X0 + NODE_W / 2;
+      var yTarget = yB + (LANE_H - NODE_H) / 2 - 7;
+      svg.appendChild(sv('path', {
+        d: 'M' + xFrom + ',' + cyA + ' L' + xTurn + ',' + cyA + ' L' + xTurn + ',' + yMid +
+           ' L' + xTarget + ',' + yMid + ' L' + xTarget + ',' + yTarget,
+        'class': 'flow', 'marker-end': 'url(#ke-arrow)'
+      }));
+    }
+
+    var sc = el('div', 'ke-scroll');
+    sc.appendChild(svg);
+    card.appendChild(sc);
+    sec.appendChild(card);
+  }
+
+  /* ---------- 域 5 痛点→需求连线图（三次贝塞尔） ---------- */
+  function rLinks(sec, data) {
+    var card = el('div', 'ke-card ke-pad');
+    var demands = data.demands || [];
+    var pains = data.pains || [];
+    if (!demands.length || !pains.length) { emptyBox(card, '暂无痛点 / 需求数据'); sec.appendChild(card); return; }
+
+    var linked = [];
+    pains.forEach(function (p, i) {
+      var ds = [];
+      demands.forEach(function (d, di) { if ((d.from || []).indexOf(p.id) >= 0) ds.push(di); });
+      if (ds.length) linked.push({ p: p, i: i, ds: ds });
+    });
+    if (!linked.length) { emptyBox(card, '痛点与需求之间暂无关联数据'); sec.appendChild(card); return; }
+    linked.sort(function (a, b) {
+      return Math.min.apply(null, a.ds) - Math.min.apply(null, b.ds) || a.i - b.i;
+    });
+
+    var W = 900, capW = 252, capH = 30, capGap = 15, dCapH = 48, dCapGap = 32;
+    var painH = linked.length * (capH + capGap) - capGap;
+    var demH = demands.length * (dCapH + dCapGap) - dCapGap;
+    var H = Math.ceil(Math.max(painH, demH) + 26);
+    var yP0 = Math.round((H - painH) / 2), yD0 = Math.round((H - demH) / 2);
+    var px = 18, dx = W - capW - 18;
+
+    var svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, 'class': 'ke-links', role: 'img', 'aria-label': '痛点到需求连线图' });
+    svg.style.minWidth = W + 'px';
+
+    var linkG = {}, capG = {};
+    var gl = sv('g');
+    linked.forEach(function (item, idx) {
+      var y1 = yP0 + idx * (capH + capGap) + capH / 2;
+      var gg = sv('g', { 'class': 'lnkg' });
+      item.ds.forEach(function (di) {
+        var y2 = yD0 + di * (dCapH + dCapGap) + dCapH / 2;
+        var x1 = px + capW + 5, x2 = dx - 5, mx = Math.round((x1 + x2) / 2);
+        gg.appendChild(sv('path', {
+          d: 'M' + x1 + ',' + y1 + ' C ' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + x2 + ',' + y2,
+          'class': 'lnk ke-cat-' + (CAT_COLOR[item.p.category] || 'gray')
+        }));
+      });
+      linkG[item.p.id] = gg;
+      gl.appendChild(gg);
+    });
+    svg.appendChild(gl);
+
+    var gp = sv('g');
+    linked.forEach(function (item, idx) {
+      var p = item.p;
+      var y = yP0 + idx * (capH + capGap);
+      var g = sv('g', { 'class': 'pl ke-cat-' + (CAT_COLOR[p.category] || 'gray') });
+      g.appendChild(sv('rect', { x: px, y: y, width: capW, height: capH, rx: 15, 'class': 'pl-r' }));
+      g.appendChild(sv('circle', { cx: px + 17, cy: y + capH / 2, r: 3.5, 'class': 'cap-dot' }));
+      svText(g, px + 29, y + capH / 2 + 4, 'cap-t', p.id + '  ' + txt(p.title, '未命名痛点'));
+      svText(g, px + capW - 14, y + capH / 2 + 3.8, 'cap-lv cap-lv-' + (LV[p.level] || 'low'), txt(p.level, ''), { 'text-anchor': 'end' });
+      var tip = sv('title');
+      tip.textContent = txt(p.desc, '');
+      g.appendChild(tip);
+      capG[p.id] = g;
+      gp.appendChild(g);
+    });
+    svg.appendChild(gp);
+
+    var gd = sv('g');
+    demands.forEach(function (d, di) {
+      var y = yD0 + di * (dCapH + dCapGap);
+      var g = sv('g', { 'class': 'dl' });
+      g.appendChild(sv('rect', { x: dx, y: y, width: capW, height: dCapH, rx: 8, 'class': 'dl-r' }));
+      g.appendChild(sv('rect', { x: dx, y: y, width: 4, height: dCapH, rx: 2, 'class': 'dl-bar' }));
+      svText(g, dx + 15, y + 20, 'dl-id', txt(d.id, 'D?'));
+      svText(g, dx + 45, y + 20, 'dl-name', txt(d.title, '未命名需求'));
+      var sub = '来源：' + ((d.from || []).join(' · ') || '—') + (d.priority ? ' ｜ ' + d.priority : '');
+      svText(g, dx + 15, y + 37, 'dl-sub', sub);
+      var tip = sv('title');
+      tip.textContent = txt(d.desc, '');
+      g.appendChild(tip);
+      gd.appendChild(g);
+      g.addEventListener('mouseenter', function () {
+        svg.classList.add('hovering');
+        (d.from || []).forEach(function (pid) {
+          if (linkG[pid]) linkG[pid].classList.add('act');
+          if (capG[pid]) capG[pid].classList.add('act');
+        });
+      });
+      g.addEventListener('mouseleave', function () {
+        svg.classList.remove('hovering');
+        (d.from || []).forEach(function (pid) {
+          if (linkG[pid]) linkG[pid].classList.remove('act');
+          if (capG[pid]) capG[pid].classList.remove('act');
+        });
+      });
+    });
+    svg.appendChild(gd);
+
+    linked.forEach(function (item) {
+      var g0 = capG[item.p.id], gl0 = linkG[item.p.id];
+      if (!g0 || !gl0) return;
+      g0.addEventListener('mouseenter', function () {
+        svg.classList.add('hovering');
+        gl0.classList.add('act');
+        g0.classList.add('act');
+      });
+      g0.addEventListener('mouseleave', function () {
+        svg.classList.remove('hovering');
+        gl0.classList.remove('act');
+        g0.classList.remove('act');
+      });
+    });
+
+    var sc = el('div', 'ke-scroll');
+    sc.appendChild(svg);
+    card.appendChild(sc);
+    sec.appendChild(card);
+  }
+
+  /* ---------- 域 4 数据覆盖矩阵 ---------- */
+  function rCoverage(sec, data) {
+    var card = el('div', 'ke-card ke-pad');
+    var cov = data.coverage;
+    if (!cov || !cov.rows || !cov.rows.length) { emptyBox(card, '暂无数据覆盖信息'); sec.appendChild(card); return; }
+    if (cov.note) card.appendChild(el('p', 'ke-note', cov.note));
+    var sc = el('div', 'ke-scroll');
+    var tb = el('table', 'ke-table');
+    var thead = el('thead'), trh = el('tr');
+    ['工序', '参数项', '当前方式', '状态', '对智能体的含义'].forEach(function (h) { trh.appendChild(el('th', null, h)); });
+    thead.appendChild(trh); tb.appendChild(thead);
+    var tbody = el('tbody');
+    cov.rows.forEach(function (r) {
+      var tr = el('tr');
+      tr.appendChild(el('td', 'ke-td-strong', txt(r.lane)));
+      tr.appendChild(el('td', null, txt(r.param)));
+      tr.appendChild(el('td', null, txt(r.method)));
+      var st = STATUS[r.status] || { cls: 'ke-st-none', label: txt(r.status, '未知') };
+      var td = el('td');
+      td.appendChild(el('span', 'ke-st ' + st.cls, st.label));
+      tr.appendChild(td);
+      tr.appendChild(el('td', 'ke-td-mean', txt(r.meaning)));
+      tbody.appendChild(tr);
+    });
+    tb.appendChild(tbody);
+    sc.appendChild(tb);
+    card.appendChild(sc);
+    sec.appendChild(card);
+  }
+
+  /* ---------- 通用：痛点 / 需求卡片 / 折叠块 ---------- */
+  function renderPainCards(body, pains) {
+    if (!pains || !pains.length) { emptyBox(body, '暂无痛点数据'); return; }
+    var grid = el('div', 'ke-pain-grid');
+    pains.forEach(function (p) {
+      var c = el('div', 'ke-pain-card ke-cat-' + (CAT_COLOR[p.category] || 'gray'));
+      var head = el('div', 'ke-pain-head');
+      head.appendChild(el('span', 'ke-pid', txt(p.id)));
+      head.appendChild(el('b', null, txt(p.title, '未命名痛点')));
+      head.appendChild(el('span', 'ke-chip-lv ke-lv-chip-' + (LV[p.level] || 'low'), txt(p.level)));
+      head.appendChild(el('span', 'ke-chip-cat', txt(p.category)));
+      c.appendChild(head);
+      c.appendChild(el('div', 'ke-pain-lane', '环节：' + txt(p.lane) + (p.related && p.related.length ? ' · 关联载体：' + p.related.join('、') : '')));
+      c.appendChild(el('p', 'ke-pain-desc', txt(p.desc, '暂无描述')));
+      if (p.evidence) c.appendChild(el('blockquote', 'ke-quote', p.evidence));
+      grid.appendChild(c);
+    });
+    body.appendChild(grid);
+  }
+  function renderDemandCards(body, demands) {
+    if (!demands || !demands.length) { emptyBox(body, '暂无需求数据'); return; }
+    var grid = el('div', 'ke-demand-grid');
+    demands.forEach(function (d) {
+      var c = el('div', 'ke-demand-card');
+      var head = el('div', 'ke-demand-head');
+      head.appendChild(el('span', 'ke-did', txt(d.id)));
+      head.appendChild(el('b', null, txt(d.title, '未命名需求')));
+      if (d.priority) head.appendChild(el('span', 'ke-chip-lv ke-lv-chip-mid', d.priority));
+      c.appendChild(head);
+      c.appendChild(el('div', 'ke-demand-from', '来源痛点：' + ((d.from || []).join('、') || '—')));
+      if (d.desc) c.appendChild(el('p', 'ke-demand-note', d.desc));
+      grid.appendChild(c);
+    });
+    body.appendChild(grid);
+  }
+  function renderBlocks(body, s) {
+    var blocks = s.blocks || [];
+    blocks.forEach(function (b) {
+      if (b.type === 'p') {
+        body.appendChild(el('p', 'ke-p', txt(b.text)));
+      } else if (b.type === 'h') {
+        body.appendChild(el('h4', 'ke-h4', txt(b.text)));
+      } else if (b.type === 'list') {
+        var ul = el('ul', 'ke-ul');
+        (b.items || []).forEach(function (it) { ul.appendChild(el('li', null, txt(it))); });
+        body.appendChild(ul);
+      } else if (b.type === 'kv') {
+        var tkv = el('table', 'ke-table ke-kv');
+        var tkvBody = el('tbody');
+        (b.rows || []).forEach(function (r) {
+          var tr = el('tr');
+          tr.appendChild(el('td', null, txt(r[0])));
+          tr.appendChild(el('td', null, txt(r[1])));
+          tkvBody.appendChild(tr);
+        });
+        tkv.appendChild(tkvBody);
+        body.appendChild(tkv);
+      } else if (b.type === 'table') {
+        var t2 = el('table', 'ke-table');
+        var th = el('thead'), hr = el('tr');
+        (b.head || []).forEach(function (h) { hr.appendChild(el('th', null, txt(h))); });
+        th.appendChild(hr); t2.appendChild(th);
+        var t2Body = el('tbody');
+        (b.rows || []).forEach(function (r) {
+          var tr = el('tr');
+          (r || []).forEach(function (c, ci) { tr.appendChild(el('td', ci === 0 ? 'ke-td-strong' : null, txt(c))); });
+          t2Body.appendChild(tr);
+        });
+        t2.appendChild(t2Body);
+        body.appendChild(t2);
+      }
+    });
+    if (!blocks.length) emptyBox(body, '本节暂无内容');
+  }
+  function detailItem(sec, title, count, build) {
+    var d = el('details', 'ke-sec');
+    var sum = el('summary');
+    sum.appendChild(el('span', 'ke-sum-title', txt(title, '未命名节')));
+    if (count) sum.appendChild(el('span', 'ke-sum-badge', count));
+    d.appendChild(sum);
+    var body = el('div', 'ke-sec-body');
+    try { build(body); }
+    catch (e) { emptyBox(body, '本节渲染失败：' + (e && e.message ? e.message : e)); }
+    d.appendChild(body);
+    sec.appendChild(d);
+  }
+
+  /* ===================== 域 0 全景（仪表盘） ===================== */
+  function rOverview(sec, data) {
+    step(sec, '关键发现条', function () { rFindings(sec, data); });
+    step(sec, '痛点热力格', function () { rHeat(sec, data); });
+    step(sec, '核心指标卡', function () { rMetrics(sec, data); });
+    step(sec, '背景档案', function () {
+      (data.overviewExtra || []).forEach(function (s) {
+        detailItem(sec, s.title, s.count, function (body) { renderBlocks(body, s); });
+      });
+    });
+  }
+
+  /* ===================== 域 1 产品 ===================== */
+  function rProducts(sec, data) {
+    var card = el('div', 'ke-card ke-pad');
+    var ps = data.products || [];
+    if (!ps.length) { emptyBox(card, '暂无产品数据'); sec.appendChild(card); return; }
+    var grid = el('div', 'ke-prod-grid');
+    ps.forEach(function (p) {
+      var c = el('div', 'ke-prod');
+      var head = el('div', 'ke-prod-head');
+      head.appendChild(el('b', null, txt(p.name, '未命名产品')));
+      if (p.code) head.appendChild(el('span', 'ke-chip-cat', txt(p.code)));
+      if (p.status) head.appendChild(el('span', 'ke-st ' + (TONE[p.statusTone] || 'ke-st-info'), txt(p.status)));
+      c.appendChild(head);
+      if (p.tiers && p.tiers.length) {
+        c.appendChild(el('div', 'ke-prod-sec', '规格档'));
+        var tr = el('div', 'ke-tier-row');
+        p.tiers.forEach(function (t) {
+          tr.appendChild(el('span', 'ke-tier', txt(t.tol, '—') + (t.basis ? ' · ' + t.basis : '')));
+        });
+        c.appendChild(tr);
+      }
+      if (p.qualities && p.qualities.length) {
+        c.appendChild(el('div', 'ke-prod-sec', '质量特性'));
+        var ul = el('ul', 'ke-ul');
+        p.qualities.forEach(function (q) { ul.appendChild(el('li', null, txt(q))); });
+        c.appendChild(ul);
+      }
+      if (p.customers && p.customers.length) {
+        c.appendChild(el('div', 'ke-prod-sec', '客户'));
+        c.appendChild(el('div', 'ke-prod-li', p.customers.join(' ｜ ')));
+      }
+      if (p.standards) {
+        c.appendChild(el('div', 'ke-prod-sec', '判定标准'));
+        c.appendChild(el('div', 'ke-prod-li', txt(p.standards)));
+      }
+      if (p.docs && p.docs.length) {
+        c.appendChild(el('div', 'ke-prod-sec', '关联文档'));
+        var dr = el('div', 'ke-tier-row');
+        p.docs.forEach(function (d0) {
+          dr.appendChild(el('span', 'ke-chip-cat', txt(d0.name, '—') + (d0.status ? ' · ' + d0.status : '')));
+        });
+        c.appendChild(dr);
+      }
+      if (p.notes) c.appendChild(el('div', 'ke-prod-notes', txt(p.notes)));
+      grid.appendChild(c);
+    });
+    card.appendChild(grid);
+    sec.appendChild(card);
+  }
+
+  /* ===================== 域 2 工艺 ===================== */
+  function rProcess(sec, data) {
+    step(sec, '流程-痛点泳道图', function () { rSwim(sec, data); });
+    step(sec, '工序参数表', function () {
+      var card = el('div', 'ke-card ke-pad');
+      var rows = data.processParams || [];
+      if (!rows.length) { emptyBox(card, '暂无工序参数数据'); sec.appendChild(card); return; }
+      if (data.processNote) card.appendChild(el('p', 'ke-note', data.processNote));
+      var sc = el('div', 'ke-scroll');
+      var tb = el('table', 'ke-table');
+      var thead = el('thead'), trh = el('tr');
+      ['工序', '参数项', '正常窗口', '记录方式', '关联痛点'].forEach(function (h) { trh.appendChild(el('th', null, h)); });
+      thead.appendChild(trh); tb.appendChild(thead);
+      var tbody = el('tbody');
+      rows.forEach(function (r) {
+        var tr = el('tr');
+        tr.appendChild(el('td', 'ke-td-strong', txt(r.lane)));
+        tr.appendChild(el('td', null, txt(r.param)));
+        tr.appendChild(el('td', 'ke-td-num', txt(r.window)));
+        tr.appendChild(el('td', 'ke-td-mean', txt(r.record)));
+        var td = el('td');
+        if (r.pain) td.appendChild(painTag(r.pain));
+        else td.appendChild(el('span', 'ke-td-mean', '—'));
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      });
+      tb.appendChild(tbody);
+      sc.appendChild(tb);
+      card.appendChild(sc);
+      sec.appendChild(card);
+    });
+    step(sec, '关键控制点', function () {
+      var n = data.processNotes;
+      if (!n) return;
+      var card = el('div', 'ke-card ke-pad');
+      card.appendChild(el('h4', 'ke-h4 ke-h4-first', txt(n.title, '关键控制点')));
+      var ul = el('ul', 'ke-ul');
+      (n.items || []).forEach(function (it) { ul.appendChild(el('li', null, txt(it))); });
+      if (!(n.items || []).length) emptyBox(card, '暂无控制点');
+      card.appendChild(ul);
+      sec.appendChild(card);
+    });
+  }
+
+  /* ===================== 域 3 资产 ===================== */
+  function groupCard(sec, title, note, build) {
+    var card = el('div', 'ke-card ke-pad');
+    var h = el('div', 'ke-group-h');
+    h.appendChild(el('b', null, title));
+    if (note) h.appendChild(el('span', 'ke-group-n', note));
+    card.appendChild(h);
+    build(card);
+    sec.appendChild(card);
+  }
+  function rAssets(sec, data) {
+    step(sec, '设备台账卡', function () {
+      groupCard(sec, '设备台账', '数据接口能力分级：可导出 ＞ 本机存储 ＞ 无接口', function (card) {
+        var ds = data.devices || [];
+        if (!ds.length) { emptyBox(card, '暂无设备数据'); return; }
+        var grid = el('div', 'ke-asset-grid');
+        ds.forEach(function (dv) {
+          var c = el('div', 'ke-asset ke-cat-gray');
+          var head = el('div', 'ke-asset-head');
+          head.appendChild(el('b', null, txt(dv.name, '未命名设备')));
+          if (dv.spec) head.appendChild(el('span', 'ke-asset-spec', txt(dv.spec)));
+          if (dv.iface) head.appendChild(el('span', 'ke-if ' + (IF_TONE[dv.tone] || 'ke-if-info'), txt(dv.iface)));
+          c.appendChild(head);
+          if (dv.note) c.appendChild(el('p', 'ke-asset-note', txt(dv.note)));
+          grid.appendChild(c);
+        });
+        card.appendChild(grid);
+      });
+    });
+    step(sec, '人员角色卡', function () {
+      groupCard(sec, '人员角色', '⭐ = 核心经验持有者（知识抽取优先对象）', function (card) {
+        var rs = data.roles || [];
+        if (!rs.length) { emptyBox(card, '暂无角色数据'); return; }
+        var grid = el('div', 'ke-asset-grid');
+        rs.forEach(function (r) {
+          var c = el('div', 'ke-asset ke-cat-blue');
+          var head = el('div', 'ke-asset-head');
+          head.appendChild(el('b', null, txt(r.role, '未命名角色')));
+          if (r.qty) head.appendChild(el('span', 'ke-asset-spec', txt(r.qty)));
+          if (r.star) head.appendChild(el('span', 'ke-star-chip', '⭐ 经验持有者'));
+          c.appendChild(head);
+          if (r.note) c.appendChild(el('p', 'ke-asset-note', txt(r.note)));
+          grid.appendChild(c);
+        });
+        card.appendChild(grid);
+      });
+    });
+    step(sec, '物料卡', function () {
+      groupCard(sec, '物料管理', null, function (card) {
+        var ms = data.materials || [];
+        if (!ms.length) { emptyBox(card, '暂无物料数据'); return; }
+        var grid = el('div', 'ke-asset-grid');
+        ms.forEach(function (m) {
+          var c = el('div', 'ke-asset ke-cat-orange');
+          var head = el('div', 'ke-asset-head');
+          head.appendChild(el('b', null, txt(m.name, '未命名物料')));
+          if (m.mgmt) head.appendChild(el('span', 'ke-chip-cat', txt(m.mgmt)));
+          c.appendChild(head);
+          if (m.note) c.appendChild(el('p', 'ke-asset-note', txt(m.note)));
+          if (m.pains && m.pains.length) {
+            var pr = el('div', 'ke-h-pains');
+            pr.appendChild(el('span', 'ke-h-k', '关联痛点'));
+            m.pains.forEach(function (pid) { pr.appendChild(painTag(pid)); });
+            c.appendChild(pr);
+          }
+          grid.appendChild(c);
+        });
+        card.appendChild(grid);
+      });
+    });
+  }
+
+  /* ===================== 域 4 业务系统与数据 ===================== */
+  function rSystemData(sec, data) {
+    step(sec, '系统卡', function () {
+      var card = el('div', 'ke-card ke-pad');
+      var ss = data.systems || [];
+      if (!ss.length) { emptyBox(card, '暂无系统数据'); sec.appendChild(card); return; }
+      var grid = el('div', 'ke-sys-grid');
+      ss.forEach(function (s) {
+        var c = el('div', 'ke-sys');
+        var head = el('div', 'ke-asset-head');
+        head.appendChild(el('b', null, txt(s.name, '未命名系统')));
+        if (s.tag) head.appendChild(el('span', 'ke-st ' + (TONE[s.tone] || 'ke-st-na'), txt(s.tag)));
+        c.appendChild(head);
+        if (s.scope) c.appendChild(el('div', 'ke-sys-scope', txt(s.scope)));
+        if (s.capability) c.appendChild(el('div', 'ke-sys-cap', txt(s.capability)));
+        if (s.note) c.appendChild(el('p', 'ke-asset-note', txt(s.note)));
+        grid.appendChild(c);
+      });
+      card.appendChild(grid);
+      sec.appendChild(card);
+    });
+    step(sec, '接口与数据流清单', function () {
+      var card = el('div', 'ke-card ke-pad');
+      var rows = data.dataflows || [];
+      if (!rows.length) { emptyBox(card, '暂无数据流数据'); sec.appendChild(card); return; }
+      if (data.interfaceNote) card.appendChild(el('p', 'ke-note', data.interfaceNote));
+      var sc = el('div', 'ke-scroll');
+      var tb = el('table', 'ke-table');
+      var thead = el('thead'), trh = el('tr');
+      ['数据流（源 → 目标）', '数据项', '方式', '频率', '性质'].forEach(function (h) { trh.appendChild(el('th', null, h)); });
+      thead.appendChild(trh); tb.appendChild(thead);
+      var tbody = el('tbody');
+      rows.forEach(function (r) {
+        var tr = el('tr');
+        tr.appendChild(el('td', 'ke-td-strong', txt(r.flow)));
+        tr.appendChild(el('td', null, txt(r.items)));
+        tr.appendChild(el('td', 'ke-td-mean', txt(r.way)));
+        tr.appendChild(el('td', 'ke-td-num', txt(r.freq)));
+        var td = el('td');
+        td.appendChild(el('span', 'ke-st ' + (KIND[r.kind] || 'ke-st-na'), txt(r.kind, '未知')));
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      });
+      tb.appendChild(tbody);
+      sc.appendChild(tb);
+      card.appendChild(sc);
+      sec.appendChild(card);
+    });
+    step(sec, '数据覆盖矩阵', function () { rCoverage(sec, data); });
+  }
+
+  /* ===================== 域 5 问题与机会 ===================== */
+  function rIssues(sec, data) {
+    step(sec, '痛点 → 需求连线图', function () { rLinks(sec, data); });
+    step(sec, '根因假设卡', function () {
+      var hs = data.hypotheses || [];
+      if (!hs.length) return;
+      var card = el('div', 'ke-card ke-pad');
+      if (data.hypoNote) card.appendChild(el('p', 'ke-note', data.hypoNote));
+      var grid = el('div', 'ke-h-grid');
+      hs.forEach(function (h) {
+        var c = el('div', 'ke-h-card');
+        var head = el('div', 'ke-asset-head');
+        head.appendChild(el('span', 'ke-hid', txt(h.id, 'H?')));
+        head.appendChild(el('b', null, txt(h.title, '未命名假设')));
+        if (h.status) head.appendChild(el('span', 'ke-st ' + (H_ST[h.status] || 'ke-st-na'), txt(h.status)));
+        c.appendChild(head);
+        if (h.pains && h.pains.length) {
+          var pr = el('div', 'ke-h-pains');
+          pr.appendChild(el('span', 'ke-h-k', '关联痛点'));
+          h.pains.forEach(function (pid) { pr.appendChild(painTag(pid)); });
+          c.appendChild(pr);
+        }
+        if (h.verify) {
+          var v = el('div', 'ke-h-verify');
+          v.appendChild(el('b', null, '验证路径'));
+          v.appendChild(document.createTextNode(txt(h.verify)));
+          c.appendChild(v);
+        }
+        grid.appendChild(c);
+      });
+      card.appendChild(grid);
+      sec.appendChild(card);
+    });
+    step(sec, '痛点清单', function () {
+      var pains = data.pains || [];
+      if (!pains.length) return;
+      detailItem(sec, '痛点清单 P1 – P' + pains.length, pains.length + ' 项 · 含调研原话', function (body) {
+        renderPainCards(body, pains);
+      });
+    });
+    step(sec, '需求清单', function () {
+      var demands = data.demands || [];
+      if (!demands.length) return;
+      detailItem(sec, '需求清单 D1 – D' + demands.length, demands.length + ' 项 · 含优先级', function (body) {
+        renderDemandCards(body, demands);
+      });
+    });
+  }
+
+  /* ===================== 域 6 指标基线 ===================== */
+  function rMetricBase(sec, data) {
+    step(sec, '指标基线表', function () {
+      var card = el('div', 'ke-card ke-pad');
+      var rows = data.metricTable || [];
+      if (!rows.length) { emptyBox(card, '暂无指标数据'); sec.appendChild(card); return; }
+      if (data.metricNote) card.appendChild(el('p', 'ke-note', data.metricNote));
+      var sc = el('div', 'ke-scroll');
+      var tb = el('table', 'ke-table');
+      var thead = el('thead'), trh = el('tr');
+      ['指标', '口径', '当前值', '基线', '目标', '周期', '责任人', '趋势'].forEach(function (h) { trh.appendChild(el('th', null, h)); });
+      thead.appendChild(trh); tb.appendChild(thead);
+      var tbody = el('tbody');
+      rows.forEach(function (r) {
+        var tr = el('tr');
+        tr.appendChild(el('td', 'ke-td-strong', txt(r.name)));
+        tr.appendChild(el('td', 'ke-td-mean', txt(r.def)));
+        tr.appendChild(el('td', null, txt(r.value)));
+        tr.appendChild(el('td', 'ke-td-mean', txt(r.baseline)));
+        tr.appendChild(el('td', null, txt(r.target)));
+        tr.appendChild(el('td', 'ke-td-num', txt(r.cycle)));
+        tr.appendChild(el('td', 'ke-td-mean', txt(r.owner)));
+        var td = el('td', 'ke-td-trend');
+        if (r.series && r.series.length > 1) td.appendChild(spark(r.series));
+        else td.appendChild(el('span', 'ke-td-mean', '—'));
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      });
+      tb.appendChild(tbody);
+      sc.appendChild(tb);
+      card.appendChild(sc);
+      sec.appendChild(card);
+    });
+  }
+
+  /* ===================== 域 7 经验与知识资产 ===================== */
+  function rKnowledge(sec, data) {
+    step(sec, '规则卡', function () {
+      var rs = data.rules || [];
+      if (!rs.length) return;
+      var card = el('div', 'ke-card ke-pad');
+      if (data.ruleNote) card.appendChild(el('p', 'ke-note', data.ruleNote));
+      rs.forEach(function (r) {
+        var c = el('div', 'ke-rule');
+        var head = el('div', 'ke-rule-head');
+        head.appendChild(el('span', 'ke-rid', txt(r.id, 'R?')));
+        (r.pains || []).forEach(function (pid) { head.appendChild(painTag(pid)); });
+        head.appendChild(el('span', 'ke-rule-src', '来源：' + txt(r.source, '—')));
+        c.appendChild(head);
+        var flow = el('div', 'ke-rule-flow');
+        [['信号', r.signal], ['推断', r.infer], ['动作', r.action]].forEach(function (seg, i) {
+          if (i) flow.appendChild(el('span', 'ke-arrow', '→'));
+          var s = el('div', 'ke-seg');
+          s.appendChild(el('div', 'ke-seg-k', seg[0]));
+          s.appendChild(el('div', 'ke-seg-t', txt(seg[1], '—')));
+          flow.appendChild(s);
+        });
+        c.appendChild(flow);
+        card.appendChild(c);
+      });
+      sec.appendChild(card);
+    });
+    step(sec, '案例卡', function () {
+      var cs = data.cases || [];
+      if (!cs.length) return;
+      var card = el('div', 'ke-card ke-pad');
+      if (data.caseNote) card.appendChild(el('p', 'ke-note', data.caseNote));
+      cs.forEach(function (c0) {
+        var c = el('div', 'ke-case');
+        var head = el('div', 'ke-rule-head');
+        head.appendChild(el('span', 'ke-rid', txt(c0.id, 'C?')));
+        head.appendChild(el('b', null, txt(c0.title, '未命名案例')));
+        if (c0.when) head.appendChild(el('span', 'ke-rule-src', txt(c0.when)));
+        c.appendChild(head);
+        var steps = el('div', 'ke-case-steps');
+        (c0.steps || []).forEach(function (st) {
+          var s = el('div', 'ke-case-step');
+          s.appendChild(el('b', null, txt(st[0], '—')));
+          s.appendChild(el('span', null, txt(st[1], '—')));
+          steps.appendChild(s);
+        });
+        c.appendChild(steps);
+        card.appendChild(c);
+      });
+      sec.appendChild(card);
+    });
+    step(sec, '文档资产登记', function () {
+      var ds = data.docs || [];
+      if (!ds.length) return;
+      var card = el('div', 'ke-card ke-pad');
+      if (data.docNote) card.appendChild(el('p', 'ke-note', data.docNote));
+      var sc = el('div', 'ke-scroll');
+      var tb = el('table', 'ke-table');
+      var thead = el('thead'), trh = el('tr');
+      ['文档名', '类型', '所属域', '现状'].forEach(function (h) { trh.appendChild(el('th', null, h)); });
+      thead.appendChild(trh); tb.appendChild(thead);
+      var tbody = el('tbody');
+      ds.forEach(function (r) {
+        var tr = el('tr');
+        tr.appendChild(el('td', 'ke-td-strong', txt(r.name)));
+        tr.appendChild(el('td', null, txt(r.type)));
+        tr.appendChild(el('td', 'ke-td-mean', txt(r.domain)));
+        var td = el('td');
+        td.appendChild(el('span', 'ke-st ' + (DOC_ST[r.status] || 'ke-st-na'), txt(r.status, '未知')));
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      });
+      tb.appendChild(tbody);
+      sc.appendChild(tb);
+      card.appendChild(sc);
+      sec.appendChild(card);
+    });
+  }
+
+  /* ---------- 域渲染器注册表 ---------- */
+  var RENDER = {
+    'dom-overview':  rOverview,
+    'dom-product':   rProducts,
+    'dom-process':   rProcess,
+    'dom-asset':     rAssets,
+    'dom-system':    rSystemData,
+    'dom-issue':     rIssues,
+    'dom-metric':    rMetricBase,
+    'dom-knowledge': rKnowledge
+  };
+
+  /* ---------- 页脚 ---------- */
+  function rFooter(app, data) {
+    var f = data.footer || {};
+    var foot = el('footer', 'ke-footer');
+    var w = el('div', 'ke-wrap ke-footer-in');
+    if (f.generatedBy) w.appendChild(el('div', null, f.generatedBy));
+    if (f.sources) w.appendChild(el('div', null, f.sources));
+    w.appendChild(el('div', null, txt(f.fine, '单文件离线演示稿')));
+    foot.appendChild(w);
+    app.appendChild(foot);
+  }
+
+  /* ---------- 总装 ---------- */
+  function renderAll(data) {
+    var app = document.getElementById('ke-app');
+    if (!app) throw new Error('未找到挂载点 #ke-app');
+    while (app.firstChild) app.removeChild(app.firstChild);
+
+    rMeta(app, data);
+    app.appendChild(rNav());
+
+    DOMAINS.forEach(function (d) {
+      var sec = sectionShell(app, d.id, '域 ' + d.no, d.idx, d.name, d.sub);
+      var fn = RENDER[d.id];
+      step(sec, '域 ' + d.no + ' ' + d.name, function () { fn(sec, data); });
+    });
+
+    rFooter(app, data);
+  }
+
+  /* ---------- 打印：展开全部折叠 ---------- */
+  var openState = [];
+  function beforePrint() {
+    var ds = document.querySelectorAll('details');
+    openState = [];
+    ds.forEach(function (d) { openState.push(d.hasAttribute('open')); d.setAttribute('open', ''); });
+  }
+  function afterPrint() {
+    var ds = document.querySelectorAll('details');
+    ds.forEach(function (d, i) { if (openState[i] === false) d.removeAttribute('open'); });
+  }
+  window.addEventListener('beforeprint', beforePrint);
+  window.addEventListener('afterprint', afterPrint);
+
+  /* ---------- 启动 ---------- */
+  function main() {
+    var raw = document.getElementById('ke-report-data');
+    if (!raw) throw new Error('未找到数据块 #ke-report-data');
+    var data;
+    try { data = JSON.parse(raw.textContent); }
+    catch (e) { throw new Error('内嵌数据 JSON 解析失败：' + (e && e.message ? e.message : e)); }
+    if (!data || typeof data !== 'object') throw new Error('内嵌数据格式不正确');
+    renderAll(data);
+  }
+  try { main(); }
+  catch (e) {
+    errBar(e && e.message ? e.message : String(e));
+    if (window.console && console.error) console.error(e);
+  }
+})();
+</script>
+</body>
+</html>

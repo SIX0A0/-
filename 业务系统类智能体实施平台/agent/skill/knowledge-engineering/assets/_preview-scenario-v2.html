@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<!-- 知识工程 · 环节3 场景知识构建 · 场景知识人读版 v2 效果演示页 · 单文件 · 零外部依赖
+     复用知识报告模板（report-template.html）设计语言：等线字体栈 / max 1680px + clamp 边距 /
+     左侧固定目录树两级 + IntersectionObserver 滚动高亮 / 顶部 3px 进度条 / 回顶部 / <1024 抽屉 /
+     深浅色 prefers-color-scheme / 打印友好（隐藏导航展开折叠）/ 防御式渲染（try/catch 分块 + 错误条 + textContent）
+     数据：全部内嵌于 #ke-scenario-data（JSON），页面 JS 数据驱动渲染，能力 / 步骤数量变化自动适应。
+     注意：本页为效果演示原型（FDE 评审用），非正式模板。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>玖维 · 场景知识人读版 v2 · 效果演示</title>
+<style>
+/* ===================== 设计令牌（与知识报告模板一致） ===================== */
+:root{
+  color-scheme:light dark;
+  --bg:#f2f3f5; --surface:#ffffff; --surface-2:#f6f7f9;
+  --ink:#20242a; --ink-2:#48505a; --muted:#7d858f;
+  --line:#e0e3e8; --line-2:#c8ced6;
+  --accent:#2f6fed;
+  --c-blue:#2f6fed; --c-green:#17945e; --c-orange:#d98a0f; --c-purple:#7a5af5; --c-cyan:#0d9ab8; --c-gray:#64748b;
+  --hi:#d23c2e; --mid:#c77f08; --low:#64748b;
+  --cat:var(--c-gray);
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 2px 6px rgba(16,24,40,.05);
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#141619; --surface:#1b1e22; --surface-2:#22262b;
+    --ink:#e8eaed; --ink-2:#c2c7cd; --muted:#8b939d;
+    --line:#2b3036; --line-2:#3a4048;
+    --accent:#6d9bff;
+    --c-blue:#6d9bff; --c-green:#41ce8f; --c-orange:#eda23c; --c-purple:#a48dfd; --c-cyan:#3fc2d9; --c-gray:#97a3b4;
+    --hi:#f2695c; --mid:#e2a23e; --low:#97a3b4;
+    --shadow:0 1px 3px rgba(0,0,0,.45);
+  }
+}
+/* ===================== 基础 ===================== */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"等线","DengXian","Microsoft YaHei","PingFang SC",sans-serif;
+  font-size:14px;line-height:1.65;
+  overflow-wrap:anywhere;word-break:break-word;
+  -webkit-font-smoothing:antialiased;
+}
+[hidden]{display:none !important}
+.ke-wrap{max-width:1680px;margin:0 auto;padding-inline:clamp(16px,3vw,48px)}
+#ke-error-bar{background:#8c1d18;color:#fff;padding:10px 22px;font-size:13px;font-weight:600;letter-spacing:.02em}
+/* ===================== 演示横幅 ===================== */
+.kb-banner{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:9px 18px;
+  background:color-mix(in srgb,var(--c-orange) 16%,var(--surface));
+  border-bottom:1.5px dashed color-mix(in srgb,var(--c-orange) 55%,transparent);font-size:12.5px}
+.kb-banner-badge{color:#fff;background:var(--c-orange);border-radius:5px;padding:2px 10px;letter-spacing:.08em;font-size:12px;font-weight:700;white-space:nowrap}
+.kb-banner-sub{color:var(--ink-2)}
+/* ===================== 元信息头 ===================== */
+.ke-meta-in{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;padding-top:28px;padding-bottom:16px}
+.ke-meta-eyebrow{font-size:11.5px;color:var(--muted);letter-spacing:.2em;font-weight:600}
+.ke-meta h1{margin:6px 0 6px;font-size:24px;font-weight:700;letter-spacing:.01em;line-height:1.3}
+.ke-meta-desc{margin:0;color:var(--ink-2);font-size:13px;max-width:860px}
+.ke-meta-chips{display:flex;gap:8px;flex-wrap:wrap}
+.ke-chip-meta{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;display:flex;flex-direction:column;min-width:92px}
+.ke-chip-meta-k{font-size:10.5px;color:var(--muted);letter-spacing:.08em}
+.ke-chip-meta-v{font-size:12.8px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+/* ===================== 锚点导航 ===================== */
+.ke-nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.ke-nav-in{display:flex;gap:6px;padding-top:8px;padding-bottom:8px;flex-wrap:wrap}
+.ke-nav-a{color:var(--ink-2);text-decoration:none;font-size:12.5px;font-weight:600;padding:5px 13px;border-radius:999px;border:1px solid transparent}
+.ke-nav-a:hover{color:var(--accent);border-color:var(--line)}
+/* ===================== 章节框架 / 卡片 ===================== */
+.ke-section{padding:26px 0 2px;scroll-margin-top:60px}
+.ke-h{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px}
+.ke-layer{font-size:10.5px;font-weight:700;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent);padding:2px 8px;border-radius:4px;letter-spacing:.1em;white-space:nowrap}
+.ke-idx{font-size:12px;color:var(--muted);font-weight:700}
+.ke-h h2{margin:0;font-size:17px;font-weight:700;letter-spacing:.01em}
+.ke-sub{font-size:12px;color:var(--muted);margin-left:auto;text-align:right}
+.ke-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px}
+.ke-pad{padding:16px 18px}
+.ke-note{font-size:12.5px;color:var(--ink-2);background:var(--surface-2);border:1px dashed var(--line-2);border-radius:8px;padding:8px 12px;margin:0 0 12px}
+.ke-empty{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;padding:14px;border:1px dashed var(--line-2);border-radius:8px;background:var(--surface-2)}
+.ke-empty-mark{font-size:14px;opacity:.7}
+.ke-ul{margin:6px 0;padding-left:20px}
+.ke-ul li{margin:3px 0;font-size:12.8px;color:var(--ink-2)}
+/* ===================== 分类色标（痛点六分类，复用） ===================== */
+.ke-cat-blue{--cat:var(--c-blue)}
+.ke-cat-green{--cat:var(--c-green)}
+.ke-cat-orange{--cat:var(--c-orange)}
+.ke-cat-purple{--cat:var(--c-purple)}
+.ke-cat-cyan{--cat:var(--c-cyan)}
+.ke-cat-gray{--cat:var(--c-gray)}
+.ke-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.ke-dot-cat{background:var(--cat)}
+/* 等级 / 状态胶囊 */
+.ke-st{--stc:var(--low);font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap;color:var(--stc);background:color-mix(in srgb,var(--stc) 11%,transparent);border:1px solid color-mix(in srgb,var(--stc) 38%,transparent);display:inline-block;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.ke-st-auto{--stc:var(--c-green)}
+.ke-st-manual{--stc:var(--mid)}
+.ke-st-ok{--stc:var(--c-green)}
+.ke-st-info{--stc:var(--c-blue)}
+.ke-st-warn{--stc:var(--mid)}
+.ke-st-bad{--stc:var(--hi)}
+.ke-lv-chip{font-weight:700;padding:1px 8px;border-radius:4px;font-size:10.5px;white-space:nowrap}
+.ke-lv-chip-hi{color:var(--hi);border:1px solid color-mix(in srgb,var(--hi) 45%,transparent);background:color-mix(in srgb,var(--hi) 10%,transparent)}
+.ke-lv-chip-mid{color:var(--mid);border:1px solid color-mix(in srgb,var(--mid) 45%,transparent);background:color-mix(in srgb,var(--mid) 10%,transparent)}
+.ke-lv-chip-low{color:var(--low);border:1px solid color-mix(in srgb,var(--low) 45%,transparent);background:color-mix(in srgb,var(--low) 10%,transparent)}
+/* ===================== 表格 ===================== */
+.ke-scroll{overflow-x:auto;padding:2px 0 8px;-webkit-overflow-scrolling:touch}
+.ke-table{width:100%;min-width:640px;border-collapse:collapse;font-size:12.8px}
+.ke-table th{font-size:11.5px;color:var(--muted);text-align:left;font-weight:600;padding:8px 12px;border-bottom:1.5px solid var(--line-2);letter-spacing:.05em;white-space:nowrap}
+.ke-table td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.ke-table tbody tr:last-child td{border-bottom:none}
+.ke-table tbody tr:hover{background:var(--surface-2)}
+.ke-td-strong{font-weight:600;white-space:nowrap}
+.kb-type{--cat:var(--c-gray);font-size:10.5px;font-weight:700;color:var(--cat);border:1px solid color-mix(in srgb,var(--cat) 45%,transparent);background:color-mix(in srgb,var(--cat) 10%,transparent);border-radius:4px;padding:1px 7px;white-space:nowrap;display:inline-block}
+.kb-sum{font-size:12px;color:var(--ink-2);min-width:280px}
+/* ===================== 场景卡 ===================== */
+.sc-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.sc-name{font-size:18px;font-weight:700}
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.sc-cell{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:11px 13px}
+.sc-k{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.14em;margin-bottom:5px}
+.sc-v{font-size:13px;color:var(--ink-2);line-height:1.6}
+.ref-pill{--cat:var(--c-gray);display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--ink-2);border:1px solid color-mix(in srgb,var(--cat) 45%,transparent);background:color-mix(in srgb,var(--cat) 9%,transparent);border-radius:999px;padding:3px 10px;white-space:nowrap;cursor:default}
+.ref-pill:hover{color:var(--cat)}
+/* ===================== 模式色标 ===================== */
+.mode-analyze{--mode:var(--c-blue)}
+.mode-qa{--mode:var(--c-green)}
+.mode-report{--mode:var(--c-orange)}
+.mode-badge{font-size:11px;font-weight:700;color:var(--mode,var(--c-blue));border:1px solid color-mix(in srgb,var(--mode,var(--c-blue)) 45%,transparent);background:color-mix(in srgb,var(--mode,var(--c-blue)) 10%,transparent);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.mode-dot{width:9px;height:9px;border-radius:50%;background:var(--mode,var(--c-blue));display:inline-block;flex:none}
+.mode-legend{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px}
+.mode-legend .ke-lg-item{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2)}
+.mode-legend b{font-size:12.5px}
+.lg-desc{color:var(--muted);font-size:11.5px}
+.cap-nav{display:flex;gap:6px;flex-wrap:wrap;padding-top:10px;border-top:1px dashed var(--line-2)}
+/* ===================== 能力任务流 ===================== */
+.cap-block{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--mode,var(--c-blue));border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px;overflow:hidden}
+.cap-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px 10px}
+.cap-id{font-size:12px;font-weight:700;color:var(--mode,var(--c-blue));border:1px solid color-mix(in srgb,var(--mode,var(--c-blue)) 45%,transparent);background:color-mix(in srgb,var(--mode,var(--c-blue)) 10%,transparent);border-radius:6px;padding:2px 9px;letter-spacing:.05em}
+.cap-name{font-size:15.5px;font-weight:700}
+.cap-n-steps{margin-left:auto;font-size:11px;color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.cap-meta{padding:0 18px 12px;font-size:12.5px;color:var(--ink-2)}
+.cap-trigger{margin-top:3px;font-size:11.5px;color:var(--muted)}
+.flow{padding:0 18px 16px;display:flex;flex-direction:column;gap:10px}
+.ke-step{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);position:relative}
+/* 步骤连接线：编号圆点之间 */
+.ke-step:not(:last-child)::before{content:'';position:absolute;left:29px;top:100%;height:10px;width:2px;background:var(--line-2)}
+.ke-step summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 12px;user-select:none}
+.ke-step summary::-webkit-details-marker{display:none}
+.ke-step summary:hover{background:color-mix(in srgb,var(--mode,var(--c-blue)) 6%,transparent)}
+.flow-dot{width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--mode,var(--c-blue));border:1.5px solid var(--mode,var(--c-blue));background:color-mix(in srgb,var(--mode,var(--c-blue)) 10%,var(--surface));font-variant-numeric:tabular-nums}
+.sum-t{font-weight:700;font-size:13px}
+.sum-io{margin-left:auto;font-size:11px;color:var(--muted);max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sum-chev{color:var(--muted);font-size:11px;flex:none;transition:transform .15s}
+.ke-step[open] .sum-chev{transform:rotate(90deg)}
+.step-body{padding:2px 12px 12px;border-top:1px dashed var(--line)}
+.seg-row{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;padding-top:10px}
+.seg{flex:1 1 150px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 10px;min-width:0}
+.seg-act{flex:2 1 240px;border-color:color-mix(in srgb,var(--mode,var(--c-blue)) 40%,transparent)}
+.seg-k{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.14em;margin-bottom:3px}
+.seg-t{font-size:12.3px;color:var(--ink-2);line-height:1.55}
+.seg-arrow{align-self:center;color:var(--muted);font-size:14px;flex:none}
+/* 知识依据：🏷 挂靠标签胶囊 */
+.basis-row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:10px}
+.basis-row>.seg-k{padding-top:5px;flex:none}
+.pills{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
+.kb-pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink-2);border:1px solid color-mix(in srgb,var(--cat) 45%,transparent);background:color-mix(in srgb,var(--cat) 9%,var(--surface));border-radius:999px;padding:3px 10px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kb-pill:hover{border-color:var(--cat);color:var(--ink)}
+.kb-pill.on{color:var(--cat);border-color:var(--cat);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cat) 35%,transparent)}
+.kb-pill-id{font-weight:700;flex:none}
+.kb-pill-st{font-size:10.5px;flex:none}
+.basis-none{font-size:11.5px;color:var(--muted);padding:3px 0}
+.kb-detail{flex-basis:100%;margin-top:8px;border:1px dashed color-mix(in srgb,var(--cat,var(--c-gray)) 45%,transparent);border-radius:8px;background:var(--surface);padding:8px 12px;font-size:12px;color:var(--ink-2);line-height:1.6}
+.exc-strip{margin-top:10px;font-size:12px;color:var(--mid);background:color-mix(in srgb,var(--mid) 10%,transparent);border:1px dashed color-mix(in srgb,var(--mid) 45%,transparent);border-radius:8px;padding:7px 12px;line-height:1.55}
+.exc-strip b{font-weight:700}
+/* 走查执行路径点击后的步骤卡高亮 */
+@keyframes ke-flash{
+  0%{box-shadow:0 0 0 3px color-mix(in srgb,var(--mode,var(--accent)) 55%,transparent)}
+  70%{box-shadow:0 0 0 3px color-mix(in srgb,var(--mode,var(--accent)) 22%,transparent)}
+  100%{box-shadow:0 0 0 0 transparent}
+}
+.ke-step.flash{animation:ke-flash 1.15s ease-out 2}
+/* ===================== 走查例子（对话流） ===================== */
+.walk-tag{font-size:11px;color:var(--muted);margin-bottom:12px}
+.walk-tag b{color:var(--ink-2)}
+.chat{display:flex;flex-direction:column;gap:12px;max-width:860px}
+.bubble{border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.62;max-width:92%}
+.bubble .who{display:block;font-size:10.5px;font-weight:700;letter-spacing:.08em;margin-bottom:4px}
+.bubble-u{align-self:flex-end;background:color-mix(in srgb,var(--accent) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-bottom-right-radius:4px}
+.bubble-u .who{color:var(--accent)}
+.bubble-a{align-self:flex-start;background:var(--surface-2);border:1px solid var(--line);border-bottom-left-radius:4px}
+.bubble-a .who{color:var(--muted)}
+.bubble-p{margin:4px 0;color:var(--ink-2)}
+.path-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line-2)}
+.path-k{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.14em;flex:none}
+.path-chip{font:inherit;font-size:11.5px;font-weight:700;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-radius:6px;padding:2px 9px;cursor:pointer;white-space:nowrap}
+.path-chip:hover{background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+.path-arrow{color:var(--muted);font-size:12px}
+/* ===================== 边界与禁区 / 材料清单 ===================== */
+.b-card-page{--bc:var(--mid);border-left:4px solid var(--bc)}
+.b-card-page.tone-hi{--bc:var(--hi)}
+.b-card-page.tone-mid{--bc:var(--mid)}
+.b-card-page.tone-blue{--bc:var(--c-blue)}
+.b-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.b-head b{font-size:13.5px}
+.b-icon{font-size:15px;flex:none}
+.b-n{margin-left:auto;font-size:11px;color:var(--muted)}
+/* ===================== 页脚 ===================== */
+.ke-footer{border-top:1px solid var(--line);margin-top:28px;color:var(--muted);font-size:11.5px;line-height:1.9}
+.ke-footer-in{padding-top:16px;padding-bottom:36px}
+/* ===================== 导航工具（目录树 / 进度条 / 回顶部 / 窄屏抽屉） ===================== */
+.ke-anchor{height:0;overflow:hidden;scroll-margin-top:66px}
+#ke-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:100;background:transparent;pointer-events:none}
+#ke-progress-in{height:100%;width:0;background:var(--accent)}
+#ke-toc{position:fixed;top:0;left:0;bottom:0;width:224px;z-index:80;background:var(--surface);border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;padding:16px 10px 28px;transform:translateX(-105%);transition:transform .18s ease}
+#ke-toc.open{transform:none}
+.ke-toc-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.18em;padding:0 10px 8px}
+.ke-toc-a{display:block;padding:5px 10px;margin:1px 0;color:var(--ink-2);text-decoration:none;font-size:12.5px;border-left:3px solid transparent;border-radius:0 6px 6px 0;opacity:.82}
+.ke-toc-a:hover{color:var(--accent);background:var(--surface-2);opacity:1}
+.ke-toc-a.act{color:var(--accent);font-weight:700;border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent);opacity:1}
+.ke-toc-sub{padding-left:22px;font-size:12px}
+#ke-toc-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:70;background:rgba(10,12,16,.45)}
+#ke-toc-toggle{position:fixed;top:10px;left:12px;z-index:90;display:none;align-items:center;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:600;box-shadow:var(--shadow);cursor:pointer}
+#ke-top-btn{position:fixed;right:22px;bottom:28px;z-index:60;width:42px;height:42px;border-radius:50%;border:1px solid var(--line-2);background:var(--surface);color:var(--accent);font-size:17px;font-weight:700;box-shadow:var(--shadow);cursor:pointer;display:none;align-items:center;justify-content:center}
+#ke-top-btn.show{display:flex}
+#ke-top-btn:hover{border-color:var(--accent)}
+/* 断点：≥1024 目录常驻 / <1024 抽屉 / <720 移动简化（版宽封顶 1680px，clamp 边距） */
+@media (min-width:1024px){
+  body{padding-left:224px}
+  #ke-toc{transform:none;transition:none}
+}
+@media (max-width:1023px){
+  #ke-toc-toggle{display:inline-flex}
+  .ke-nav-in{padding-left:64px}
+}
+@media (max-width:719px){
+  .ke-wrap{padding-inline:14px}
+  .ke-meta h1{font-size:20px}
+  #ke-top-btn{right:14px;bottom:16px}
+  .sum-io{display:none}
+  .bubble{max-width:100%}
+}
+/* ===================== 打印：隐藏导航，展开折叠（beforeprint 展开 details） ===================== */
+@media print{
+  @page{size:A4;margin:12mm}
+  :root{--shadow:none}
+  body{background:#fff;padding-left:0 !important}
+  #ke-toc,#ke-toc-toggle,#ke-progress,#ke-top-btn,#ke-toc-overlay{display:none !important}
+  .ke-nav{position:static;backdrop-filter:none}
+  .ke-scroll{overflow:visible}
+  .ke-table{min-width:0 !important}
+  .ke-card,.cap-block,.ke-step,.b-card-page{box-shadow:none;break-inside:avoid}
+  .ke-section{padding:12px 0 0}
+  .chat{max-width:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="kb-banner" role="note">
+  <span class="kb-banner-badge">⚠ 效果演示 · 非最终模板</span>
+  <span class="kb-banner-sub">场景知识人读版 v2 产物形态原型 —— 供 FDE 评审，通过后演进为正式模板</span>
+</div>
+<div id="ke-error-bar" hidden></div>
+<div id="ke-progress" hidden aria-hidden="true"><div id="ke-progress-in"></div></div>
+<button id="ke-toc-toggle" type="button" aria-expanded="false" aria-controls="ke-toc" hidden>目录</button>
+<nav id="ke-toc" aria-label="页面目录" hidden></nav>
+<div id="ke-toc-overlay" hidden></div>
+<button id="ke-top-btn" type="button" title="回到顶部" aria-label="回到顶部" hidden>↑</button>
+<noscript><div style="background:#8c1d18;color:#fff;padding:10px 22px;font-size:13px;font-weight:600">本页数据由 JavaScript 渲染，请启用 JavaScript 后刷新。</div></noscript>
+<div id="ke-app"></div>
+
+<!-- 场景演示数据（玖维 · 工艺质量分析智能体）：全部数据驱动渲染，能力 / 步骤数量变化自动适应 -->
+<script type="application/json" id="ke-scenario-data">
+{
+  "meta": {
+    "reportType": "场景知识 · 人读版",
+    "company": "玖维",
+    "title": "场景知识人读版 v2",
+    "subtitle": "环节 3「场景知识构建」产物形态效果原型：把智能体「有什么能力、每一步怎么做、依据什么知识、什么不答、需要客户给什么」讲给业务人听。",
+    "version": "v2-demo",
+    "date": "2026-11-20"
+  },
+  "scenario": {
+    "name": "工艺质量分析助手",
+    "mode": "分析型为主",
+    "modeKey": "analyze",
+    "goal": "帮工艺与质量人员定位收成率波动根因",
+    "users": ["工艺工程师", "质量QA"],
+    "success": "根因分析从 3.5 天缩短到小时级",
+    "painRefs": [
+      { "id": "P1", "cat": "效率", "desc": "异常批根因靠人工翻测试数据与纸质记录，平均 3.5 天出结论" },
+      { "id": "P4", "cat": "质量", "desc": "分析方法因人而异，依赖老师傅经验，结论质量不稳定" },
+      { "id": "P6", "cat": "管理", "desc": "质量报告口径不统一，跨部门对数成本高" }
+    ]
+  },
+  "modeLegend": [
+    { "key": "analyze", "label": "分析型", "desc": "给结论：按任务流多步推理，输出结构化分析" },
+    { "key": "qa", "label": "问答型", "desc": "给答案：检索知识条目，带来源回答" },
+    { "key": "report", "label": "报告型", "desc": "给文档：按模板取数成稿，人工签核后外发" }
+  ],
+  "knowledge": [
+    { "id": "C-测试", "type": "数据覆盖", "name": "测试机数据", "status": "auto", "summary": "测试机 MES 自动采集，覆盖全部量产批次；字段：批次号 / 测试日期 / 收成率 / 不良代码分布。接口只读，T+0 可用。" },
+    { "id": "C-印刷", "type": "数据覆盖", "name": "印刷工序参数", "status": "manual", "summary": "印刷工序参数人工抄录后周度录入 Excel，覆盖约 85% 批次，滞后 3–7 天；用于交叉核对参数偏差。" },
+    { "id": "C-变更", "type": "数据覆盖", "name": "生产变更记录", "status": "manual", "summary": "换型 / 换料 / 设备维修人工登记于生产日报，2025 年起字段口径统一；用于趋势解读的当期变更关联。" },
+    { "id": "M1", "type": "指标", "name": "收成率口径", "summary": "收成率 = 良品数 / 投入数，按批次统计；近 12 月基线 68%，目标 ≥72%。异常判定阈值：偏离基线 >3pp。" },
+    { "id": "窗口表", "type": "参数窗口", "name": "工序参数窗口表", "summary": "印刷压力 / 烧结温度 / 浆料粘度等关键参数标准窗口，工艺部维护，季度评审发布。" },
+    { "id": "R1", "type": "规则卡", "name": "浆料粘度", "summary": "浆料粘度超出 180±20 Pa·s 窗口时，印刷厚度波动导致收成率下降 2–5pp；优先核查浆料批次回温记录。" },
+    { "id": "R2", "type": "规则卡", "name": "网版寿命", "summary": "网版印刷次数 >8 万次不良率上升；寿命消耗超 70% 即列入可疑因素，对比同期更换记录。" },
+    { "id": "R3", "type": "规则卡", "name": "炉温漂移", "summary": "烧结炉实际温度与设定偏差 >±5℃ 且持续 2 批以上判定漂移；调取炉温日志核对温区曲线。" },
+    { "id": "R4", "type": "规则卡", "name": "机台差异", "summary": "同产品跨机台收成率差 >3pp 判定机台差异；对比同批跨机台的参数与收成率分布。" },
+    { "id": "H1", "type": "假设卡", "name": "浆料批次切换窗口期", "summary": "假设：换浆料后 3 批内处于工艺窗口适应期，收成率暂时下降。验证：对比切换前后各 3 批粘度与收成率。" },
+    { "id": "H2", "type": "假设卡", "name": "网版接近寿命终点", "summary": "假设：网版寿命消耗 >70% 引发印刷不良上升。验证：调取网版使用次数台账，统计不良代码分布。" },
+    { "id": "H3", "type": "假设卡", "name": "烧结温区漂移", "summary": "假设：烧结炉温区漂移导致电性能不良。验证：调取炉温日志，比对设定曲线与实际曲线。" },
+    { "id": "H4", "type": "假设卡", "name": "机台参数漂移", "summary": "假设：某机台参数长期偏离窗口中心。验证：跨机台对比同批次参数分布与收成率。" },
+    { "id": "判定标准", "type": "知识条", "name": "质检判定标准库", "summary": "外观 / 尺寸 / 电性能判定条目约 240 条，来源 IQC 检验规范 v3.2 与客户特殊要求清单；每条带版本与生效日期。" },
+    { "id": "输出规范", "type": "输出规范", "name": "分析结论输出规范", "summary": "分析结论固定四段：异常确认 / 可疑因素排序 / 建议动作 / 证据引用；证据引用必须带知识对象编号。" },
+    { "id": "报告模板", "type": "模板", "name": "质量月报模板", "summary": "固定章节：收成率概览 / 不良帕累托 / 异常批明细 / 改善跟进；每节标注数据口径与取数时间。" }
+  ],
+  "capabilities": [
+    {
+      "id": "C1",
+      "name": "批次质量对比分析",
+      "mode": "analyze",
+      "summary": "对单一批次做收成率异常判定与规则化归因，产出结构化分析结论。",
+      "trigger": "输入批次号，或从异常批清单进入",
+      "steps": [
+        {
+          "no": 1, "title": "取数聚合",
+          "input": ["批次号 / 时间范围"],
+          "action": "取测试机数据，聚合收成率与不良分布",
+          "basis": ["C-测试", "M1"],
+          "output": "批次统计集",
+          "exception": "该批无测试记录 → 提示补录路径（测试设备管理员），不臆造数据"
+        },
+        {
+          "no": 2, "title": "基线对比",
+          "input": ["批次统计集"],
+          "action": "对比近 12 月基线，偏差 >3pp 标记异常",
+          "basis": ["M1"],
+          "output": "异常判定"
+        },
+        {
+          "no": 3, "title": "规则归因",
+          "input": ["异常判定"],
+          "action": "按顺序执行规则 R1–R4 归因排查",
+          "basis": ["R1", "R2", "R3", "R4"],
+          "output": "可疑因素排序"
+        },
+        {
+          "no": 4, "title": "参数核对",
+          "input": ["可疑因素排序"],
+          "action": "交叉核对同批工艺参数记录",
+          "basis": ["C-印刷", "窗口表"],
+          "output": "参数偏差清单",
+          "exception": "印刷参数缺失或滞后未录 → 明示覆盖率与滞后天数，仅列已录参数"
+        },
+        {
+          "no": 5, "title": "结论生成",
+          "input": ["参数偏差清单"],
+          "action": "生成结构化分析结论：异常确认 / 可疑因素 / 建议动作 / 证据引用",
+          "basis": ["输出规范"],
+          "output": "分析报告草稿"
+        },
+        {
+          "no": 6, "title": "降级推理（异常演示步）",
+          "input": ["异常判定 + 缺失数据说明"],
+          "action": "数据缺失时降级为经验规则推理，逐条标注置信度",
+          "basis": ["R1", "R2", "R3", "R4"],
+          "output": "带置信度的结论（人工复核项标出）",
+          "exception": "置信度 <70% → 结论仅供人工参考，不直接作为报告依据"
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "name": "根因假设验证引导",
+      "mode": "analyze",
+      "summary": "把「可疑因素」变成可执行的验证试验，并维护假设台账。",
+      "trigger": "异常确认后进入，或对话中被问到「怎么验证」",
+      "steps": [
+        {
+          "no": 1, "title": "生成验证路径",
+          "input": ["异常判定 / 可疑因素"],
+          "action": "按假设卡 H1–H4 生成验证路径",
+          "basis": ["H1", "H2", "H3", "H4"],
+          "output": "候选假设清单（按匹配度排序）",
+          "exception": "假设均不匹配 → 转人工专家会诊，并登记为新假设"
+        },
+        {
+          "no": 2, "title": "输出试验建议",
+          "input": ["候选假设清单"],
+          "action": "输出试验建议（试验项 / 样本量 / 判定阈值）",
+          "basis": ["窗口表"],
+          "output": "试验建议单"
+        },
+        {
+          "no": 3, "title": "记录验证结论",
+          "input": ["试验结果"],
+          "action": "记录验证结论并回链证据",
+          "basis": ["输出规范"],
+          "output": "验证结论记录",
+          "exception": "结果与假设矛盾 → 保留假设并提示复测，不强行归因"
+        },
+        {
+          "no": 4, "title": "更新假设状态",
+          "input": ["验证结论记录"],
+          "action": "更新假设状态：待验证 / 验证中 / 已验证 / 已排除",
+          "basis": ["H1", "H2", "H3", "H4"],
+          "output": "假设台账更新"
+        }
+      ]
+    },
+    {
+      "id": "C3",
+      "name": "收成率趋势解读",
+      "mode": "analyze",
+      "summary": "解读月度收成率趋势，关联当期生产变更，说明「为什么降」。",
+      "trigger": "被问到「收成率最近趋势」，或月度质量例会前",
+      "steps": [
+        {
+          "no": 1, "title": "取月度序列",
+          "input": ["产品线 / 时间范围"],
+          "action": "取月度收成率序列",
+          "basis": ["C-测试", "M1"],
+          "output": "月度收成率序列"
+        },
+        {
+          "no": 2, "title": "趋势形态识别",
+          "input": ["月度序列"],
+          "action": "趋势形态识别：台阶下降 / 缓降 / 波动放大（连续 3 月下降 >1.5pp 判缓降）",
+          "basis": ["M1"],
+          "output": "趋势形态标签"
+        },
+        {
+          "no": 3, "title": "关联当期变更",
+          "input": ["趋势形态标签"],
+          "action": "关联当期变更（换型 / 浆料批次切换 / 设备维修）",
+          "basis": ["C-变更"],
+          "output": "变更关联表",
+          "exception": "变更记录缺失 → 标注「当期变更不详」，解读降级为纯数据描述"
+        },
+        {
+          "no": 4, "title": "输出解读",
+          "input": ["变更关联表"],
+          "action": "输出趋势解读：形态 / 关联变更 / 关注建议",
+          "basis": ["输出规范"],
+          "output": "趋势解读草稿"
+        }
+      ]
+    },
+    {
+      "id": "C4",
+      "name": "质检标准问答",
+      "mode": "qa",
+      "summary": "回答质检判定标准咨询，全部带来源，超范围拒答。",
+      "trigger": "任意质检标准 / 判定口径咨询",
+      "steps": [
+        {
+          "no": 1, "title": "意图识别",
+          "input": ["用户问题"],
+          "action": "意图识别：判定咨询 / 口径咨询 / 超范围",
+          "basis": [],
+          "output": "意图分类"
+        },
+        {
+          "no": 2, "title": "检索判定标准",
+          "input": ["意图分类 + 问题要素"],
+          "action": "检索判定标准知识条（产品 / 特性 / 客户维度）",
+          "basis": ["判定标准"],
+          "output": "命中条目（带版本）",
+          "exception": "无命中或多条冲突 → 列出候选并提示人工确认"
+        },
+        {
+          "no": 3, "title": "带来源回答",
+          "input": ["命中条目"],
+          "action": "带来源回答：结论 + 标准原文引用 + 版本",
+          "basis": ["判定标准"],
+          "output": "带来源回答",
+          "exception": "问题超出质检标准范围 → 明确拒答并给出人工入口"
+        }
+      ]
+    },
+    {
+      "id": "C5",
+      "name": "报告生成",
+      "mode": "report",
+      "summary": "按固定模板生成质量月报草稿，口径校验通过后才输出。",
+      "trigger": "被要求生成质量月报 / 周报",
+      "steps": [
+        {
+          "no": 1, "title": "确定范围",
+          "input": ["月份 / 产品线"],
+          "action": "确定报告范围与章节清单",
+          "basis": ["报告模板"],
+          "output": "取数清单"
+        },
+        {
+          "no": 2, "title": "按模板逐节取数",
+          "input": ["取数清单"],
+          "action": "按模板逐节取数（指标 / 帕累托 / 异常批明细）",
+          "basis": ["报告模板", "M1", "C-测试"],
+          "output": "章节草稿",
+          "exception": "某节数据缺失 → 章节置空并标注「数据待补」，不用旧数据凑数"
+        },
+        {
+          "no": 3, "title": "口径校验",
+          "input": ["章节草稿"],
+          "action": "口径校验：指标口径 / 统计时间 / 覆盖范围一致性",
+          "basis": ["M1", "输出规范"],
+          "output": "校验通过稿",
+          "exception": "口径不一致 → 标记冲突并暂停生成，请用户选择口径"
+        },
+        {
+          "no": 4, "title": "输出 docx 草稿",
+          "input": ["校验通过稿"],
+          "action": "输出 docx 草稿，标注待人工签核项",
+          "basis": ["输出规范"],
+          "output": "质量月报 docx 草稿"
+        }
+      ]
+    }
+  ],
+  "walkthroughs": [
+    {
+      "capability": "C1",
+      "capName": "批次质量对比分析",
+      "q": "B240905 批收成率只有 61%，比上个月低了不少，帮我看看哪里出了问题？",
+      "answer": [
+        "B240905 收成率 61.2%，低于近 12 月基线 68% 约 6.8pp，判定为异常批。",
+        "按 R1–R4 顺序排查：命中 R1（浆料粘度 212 Pa·s，超出 180±20 窗口）；交叉核对同批印刷参数，印刷压力处于窗口下限。",
+        "建议动作：核查该浆料批次回温记录并复测粘度；若复测仍超窗，按 R1 建议降低印刷速度。证据引用：C-测试 / R1 / 窗口表。"
+      ],
+      "path": [
+        { "cap": "C1", "step": 1 },
+        { "cap": "C1", "step": 3 },
+        { "cap": "C1", "step": 4 }
+      ]
+    },
+    {
+      "capability": "C4",
+      "capName": "质检标准问答",
+      "q": "客户 X 的外观抽检里，划痕的判定限是多少？",
+      "answer": [
+        "客户 X 特殊要求：划痕长度 >0.5mm 或宽度 >0.1mm 判 NG（一般批次判定限为长度 >1mm）。",
+        "来源：判定标准库 KB-Q-042 ·《IQC 检验规范 v3.2》§4.2，2025-09 生效。"
+      ],
+      "path": [
+        { "cap": "C4", "step": 2 },
+        { "cap": "C4", "step": 3 }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "key": "no",
+      "icon": "🚫",
+      "title": "不答什么",
+      "tone": "hi",
+      "items": [
+        "与质量无关的咨询（人事 / 薪酬 / 行政流程）——转人工入口",
+        "未收录产品的判定标准——提示走知识条新增流程，不现场编造",
+        "预测性结论（如「下月收成率会是多少」）——不做无依据预测，只给趋势事实"
+      ]
+    },
+    {
+      "key": "fallback",
+      "icon": "🕳",
+      "title": "无依据怎么答",
+      "tone": "mid",
+      "items": [
+        "知识库无命中 → 回答「现有知识未覆盖」，给出最接近条目 + 人工入口",
+        "数据缺失 → 明确说缺什么、向谁补录，不臆造数值",
+        "依据冲突 → 并列展示两个口径并标注冲突，请用户裁决后记录"
+      ]
+    },
+    {
+      "key": "confirm",
+      "icon": "✋",
+      "title": "需人工确认清单",
+      "tone": "blue",
+      "items": [
+        "降级经验推理且置信度 <70% 的结论",
+        "异常判定处于临界（偏差 3–4pp）的批次",
+        "建议动作涉及停线 / 改参数等生产变更",
+        "质量月报对外提交前的最终签核"
+      ]
+    }
+  ],
+  "materials": [
+    { "name": "质检判定标准文件", "detail": "IQC 检验规范 + 客户特殊要求清单", "why": "C4 问答的知识条来源", "priority": "高", "status": "待提供" },
+    { "name": "历史异常批分析报告 / 工单", "detail": "近 12 个月", "why": "规则卡 R1–R4 与假设卡的抽提素材", "priority": "高", "status": "待提供" },
+    { "name": "测试机数据访问权限", "detail": "只读接口或按批导出", "why": "C1 / C3 / C5 的取数前提", "priority": "高", "status": "待开通" },
+    { "name": "近 12 月收成率基线数据", "detail": "按产品线", "why": "指标 M1 基线与异常判定阈值", "priority": "中", "status": "确认口径中" },
+    { "name": "工序参数窗口表", "detail": "工艺部现行版", "why": "C1 参数核对与 C2 试验建议的依据", "priority": "中", "status": "待提供" },
+    { "name": "生产变更记录", "detail": "2025 年口径统一后的生产日报", "why": "C3 趋势解读的当期变更关联", "priority": "中", "status": "待确认字段" }
+  ],
+  "footer": {
+    "generatedBy": "玖维 · 工艺质量分析智能体 · 场景知识人读版 v2（效果演示）",
+    "sources": "场景数据由知识工程环节 1–2 产物推导，仅用于产物形态评审",
+    "fine": "单文件离线页 · 零外部依赖 · 深浅色自适应 · 打印自动展开折叠"
+  }
+}
+</script>
+
+<script>
+'use strict';
+(function () {
+  /* ---------- 常量映射 ---------- */
+  var CAT_COLOR = { '效率': 'blue', '质量': 'green', '成本': 'orange', '协同': 'purple', '数据': 'cyan', '管理': 'gray' };
+  var MODE_CLS = { analyze: 'mode-analyze', qa: 'mode-qa', report: 'mode-report' };
+  var MODE_LABEL = { analyze: '分析型', qa: '问答型', report: '报告型' };
+  var TYPE_COLOR = { '数据覆盖': 'cyan', '指标': 'blue', '参数窗口': 'cyan', '规则卡': 'purple', '假设卡': 'purple', '知识条': 'green', '输出规范': 'gray', '模板': 'orange' };
+  var STATUS = {
+    auto:   { icon: '✅', label: '✅ 自动采集', cls: 'ke-st-auto' },
+    manual: { icon: '📝', label: '📝 人工记录', cls: 'ke-st-manual' }
+  };
+  var MAT_ST = { '待提供': 'ke-st-warn', '待开通': 'ke-st-warn', '确认口径中': 'ke-st-info', '待确认字段': 'ke-st-info' };
+
+  var TOC_GROUPS = [];
+  var KMAP = {};
+
+  /* ---------- 章节结构（目录树一级） ---------- */
+  var SECTIONS = [
+    { id: 'sc-scenario', no: '1', idx: 'SCENARIO',     name: '场景卡',             sub: '场景要素 · 价值对齐 · 挂靠知识对象' },
+    { id: 'sc-cap',      no: '2', idx: 'CAPABILITIES', name: '能力与任务流',       sub: '能力导航 · 每步五要素 · 知识挂靠' },
+    { id: 'sc-walk',     no: '3', idx: 'WALKTHROUGH',  name: '走查例子',           sub: '回答是怎么从任务流走出来的' },
+    { id: 'sc-bound',    no: '4', idx: 'BOUNDARIES',   name: '边界与禁区',         sub: '不答什么 · 无依据兜底 · 需人工确认' },
+    { id: 'sc-mat',      no: '5', idx: 'MATERIALS',    name: '需要客户提供的材料', sub: '清单 · 用途 · 现状' }
+  ];
+
+  /* ---------- 基础工具（防御式渲染） ---------- */
+  function errBar(msg) {
+    var b = document.getElementById('ke-error-bar');
+    if (!b) return;
+    b.textContent = '渲染出错：' + msg;
+    b.hidden = false;
+  }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+  function txt(v, fb) {
+    if (v === undefined || v === null || v === '') return fb === undefined ? '—' : fb;
+    return String(v);
+  }
+  function emptyBox(parent, msg) {
+    var d = el('div', 'ke-empty');
+    d.appendChild(el('span', 'ke-empty-mark', '∅'));
+    d.appendChild(el('span', null, msg || '暂无数据'));
+    parent.appendChild(d);
+    return d;
+  }
+  function joinList(v) {
+    if (Array.isArray(v)) return v.join('；') || '—';
+    return txt(v, '—');
+  }
+  function withTitle(node, v) {
+    var s = v === undefined || v === null ? '' : String(v);
+    if (s.length > 18) node.setAttribute('title', s);
+    return node;
+  }
+
+  /* ---------- 子块：锚点 + try/catch + 目录登记（数量变化自动适应） ---------- */
+  function subBlock(w, id, title, fn) {
+    var a = el('div', 'ke-anchor');
+    a.id = id;
+    w.appendChild(a);
+    var before = w.children.length;
+    try { fn(); }
+    catch (e) {
+      var c = el('div', 'ke-card ke-pad');
+      emptyBox(c, '「' + title + '」渲染失败：' + (e && e.message ? e.message : e));
+      w.appendChild(c);
+      if (window.console && console.error) console.error(e);
+    }
+    if (w.children.length > before) {
+      if (TOC_GROUPS.length) TOC_GROUPS[TOC_GROUPS.length - 1].items.push({ id: id, title: title });
+    } else if (a.parentNode) {
+      a.parentNode.removeChild(a);
+    }
+  }
+  function sectionShell(app, s) {
+    var sec = el('section', 'ke-section');
+    sec.id = s.id;
+    var w = el('div', 'ke-wrap');
+    var h = el('div', 'ke-h');
+    h.appendChild(el('span', 'ke-layer', '模块 ' + s.no));
+    h.appendChild(el('span', 'ke-idx', s.idx));
+    h.appendChild(el('h2', null, s.name));
+    if (s.sub) h.appendChild(el('span', 'ke-sub', s.sub));
+    w.appendChild(h);
+    sec.appendChild(w);
+    app.appendChild(sec);
+    TOC_GROUPS.push({ id: s.id, no: s.no, name: s.name, idx: s.idx, items: [] });
+    return w;
+  }
+
+  /* ---------- 元信息头 + 顶部导航 ---------- */
+  function rMeta(app, data) {
+    var m = data.meta || {}, sc = data.scenario || {};
+    document.title = txt(m.company, '') + ' · ' + txt(m.title, '场景知识人读版') + ' · 效果演示';
+    var header = el('header', 'ke-meta');
+    var w = el('div', 'ke-wrap ke-meta-in');
+    var left = el('div', 'ke-meta-l');
+    left.appendChild(el('div', 'ke-meta-eyebrow', txt(m.reportType, '场景知识 · 人读版')));
+    left.appendChild(el('h1', null, txt(m.company, '—') + ' · ' + txt(sc.name, '场景') + ' · 人读版'));
+    if (m.subtitle) left.appendChild(el('p', 'ke-meta-desc', m.subtitle));
+    w.appendChild(left);
+    var chips = el('div', 'ke-meta-chips');
+    var caps = data.capabilities || [];
+    var stepCount = 0;
+    caps.forEach(function (c) { stepCount += (c.steps || []).length; });
+    [['企业', m.company], ['场景模式', sc.mode], ['能力 / 步骤', caps.length + ' 能力 · ' + stepCount + ' 步'], ['版本', m.version], ['日期', m.date]].forEach(function (p) {
+      var c = el('div', 'ke-chip-meta');
+      c.appendChild(el('span', 'ke-chip-meta-k', p[0]));
+      c.appendChild(withTitle(el('span', 'ke-chip-meta-v', txt(p[1])), txt(p[1])));
+      chips.appendChild(c);
+    });
+    w.appendChild(chips);
+    header.appendChild(w);
+    app.appendChild(header);
+  }
+  function rNav() {
+    var nav = el('nav', 'ke-nav');
+    var w = el('div', 'ke-wrap ke-nav-in');
+    SECTIONS.forEach(function (s) {
+      var a = el('a', 'ke-nav-a', s.no + ' · ' + s.name);
+      a.setAttribute('href', '#' + s.id);
+      w.appendChild(a);
+    });
+    nav.appendChild(w);
+    return nav;
+  }
+
+  /* ---------- 模块 1 场景卡 ---------- */
+  function rScenario(w, data) {
+    var sc = data.scenario || {};
+    subBlock(w, 'sc-scenario-card', '场景要素卡', function () {
+      var card = el('div', 'ke-card ke-pad');
+      var head = el('div', 'sc-head');
+      head.appendChild(el('span', 'sc-name', txt(sc.name, '未命名场景')));
+      head.appendChild(el('span', 'mode-badge ' + (MODE_CLS[sc.modeKey] || 'mode-analyze'), txt(sc.mode, '分析型')));
+      card.appendChild(head);
+      var grid = el('div', 'sc-grid');
+      function cell(k) { var c = el('div', 'sc-cell'); c.appendChild(el('div', 'sc-k', k)); return c; }
+      var c1 = cell('目标'); c1.appendChild(el('div', 'sc-v', txt(sc.goal, '—'))); grid.appendChild(c1);
+      var c2 = cell('用户'); c2.appendChild(el('div', 'sc-v', (sc.users || []).join(' · ') || '—')); grid.appendChild(c2);
+      var c3 = cell('成功标准'); c3.appendChild(el('div', 'sc-v', txt(sc.success, '—'))); grid.appendChild(c3);
+      var c4 = cell('价值对齐（引用调研痛点编号）');
+      var pr = el('div', 'pills');
+      (sc.painRefs || []).forEach(function (p) {
+        var t = el('span', 'ref-pill ke-cat-' + (CAT_COLOR[p.cat] || 'gray'));
+        t.appendChild(el('span', 'ke-dot ke-dot-cat'));
+        t.appendChild(document.createTextNode(p.id + ' ' + txt(p.cat, '')));
+        t.setAttribute('title', txt(p.desc, ''));
+        pr.appendChild(t);
+      });
+      if (!(sc.painRefs || []).length) pr.appendChild(el('span', 'basis-none', '暂无痛点对齐'));
+      c4.appendChild(pr);
+      var ul = el('ul', 'ke-ul');
+      (sc.painRefs || []).forEach(function (p) {
+        ul.appendChild(el('li', null, p.id + '（' + txt(p.cat, '—') + '）：' + txt(p.desc, '—')));
+      });
+      if ((sc.painRefs || []).length) c4.appendChild(ul);
+      grid.appendChild(c4);
+      card.appendChild(grid);
+      w.appendChild(card);
+    });
+    subBlock(w, 'sc-kmap', '挂靠知识对象一览', function () {
+      var ks = data.knowledge || [];
+      var card = el('div', 'ke-card ke-pad');
+      card.appendChild(el('p', 'ke-note', '任务流步骤中 🏷 标签挂靠的知识对象登记表；点击步骤里的胶囊可查看此处摘要。'));
+      if (!ks.length) { emptyBox(card, '暂无知识对象'); w.appendChild(card); return; }
+      var sc2 = el('div', 'ke-scroll');
+      var tb = el('table', 'ke-table');
+      var thead = el('thead'), trh = el('tr');
+      ['编号', '类型', '名称', '采集现状', '内容摘要'].forEach(function (h) { trh.appendChild(el('th', null, h)); });
+      thead.appendChild(trh); tb.appendChild(thead);
+      var tbody = el('tbody');
+      ks.forEach(function (k) {
+        var tr = el('tr');
+        tr.appendChild(el('td', 'ke-td-strong', txt(k.id, '—')));
+        var tdType = el('td');
+        var tp = el('span', 'kb-type ke-cat-' + (TYPE_COLOR[k.type] || 'gray'), txt(k.type, '—'));
+        tdType.appendChild(tp);
+        tr.appendChild(tdType);
+        tr.appendChild(withTitle(el('td', null, txt(k.name, '—')), txt(k.name, '—')));
+        var tdSt = el('td');
+        if (k.status && STATUS[k.status]) tdSt.appendChild(el('span', 'ke-st ' + STATUS[k.status].cls, STATUS[k.status].label));
+        else tdSt.appendChild(el('span', 'ke-td-strong', '—'));
+        tr.appendChild(tdSt);
+        tr.appendChild(el('td', 'kb-sum', txt(k.summary, '—')));
+        tbody.appendChild(tr);
+      });
+      tb.appendChild(tbody);
+      sc2.appendChild(tb);
+      card.appendChild(sc2);
+      w.appendChild(card);
+    });
+  }
+
+  /* ---------- 知识依据胶囊 ---------- */
+  function kbPill(kid) {
+    var k = KMAP[kid];
+    if (!k) {
+      var s0 = el('span', 'kb-pill ke-cat-gray', '🏷 ' + kid);
+      return s0;
+    }
+    var b = el('button', 'kb-pill ke-cat-' + (TYPE_COLOR[k.type] || 'gray'));
+    b.setAttribute('type', 'button');
+    b.setAttribute('data-kid', kid);
+    b.setAttribute('title', k.type + ' · ' + k.name + '：' + txt(k.summary, ''));
+    b.appendChild(el('span', 'kb-pill-id', '🏷 ' + k.id));
+    b.appendChild(el('span', 'kb-pill-name', k.name));
+    if (k.status && STATUS[k.status]) {
+      var s = el('span', 'kb-pill-st', STATUS[k.status].icon);
+      s.setAttribute('title', STATUS[k.status].label);
+      b.appendChild(s);
+    }
+    return b;
+  }
+  function bindPills(pills, det) {
+    pills.addEventListener('click', function (ev) {
+      var t = ev.target;
+      var p = t && t.closest ? t.closest('.kb-pill') : null;
+      if (!p || !p.getAttribute('data-kid')) return;
+      var kid = p.getAttribute('data-kid');
+      var k = KMAP[kid];
+      if (!det.hidden && det.getAttribute('data-cur') === kid) {
+        det.hidden = true;
+        det.removeAttribute('data-cur');
+        p.classList.remove('on');
+        return;
+      }
+      det.textContent = k ? ('【' + k.id + ' · ' + k.type + '】' + k.name + ' —— ' + txt(k.summary, '暂无摘要')) : ('未登记知识对象：' + kid);
+      det.setAttribute('data-cur', kid);
+      det.hidden = false;
+      var ons = pills.querySelectorAll('.kb-pill.on');
+      for (var i = 0; i < ons.length; i++) ons[i].classList.remove('on');
+      p.classList.add('on');
+    });
+  }
+
+  /* ---------- 步骤卡（五要素） ---------- */
+  function seg(k, t, act) {
+    var s = el('div', 'seg' + (act ? ' seg-act' : ''));
+    s.appendChild(el('div', 'seg-k', k));
+    s.appendChild(el('div', 'seg-t', t));
+    return s;
+  }
+  function renderStep(cap, st) {
+    var d = el('details', 'ke-step');
+    d.id = 'step-' + cap.id + '-' + st.no;
+    d.setAttribute('open', '');
+    var sum = el('summary');
+    sum.appendChild(el('span', 'flow-dot', String(st.no)));
+    sum.appendChild(el('span', 'sum-t', txt(st.title, '步骤 ' + st.no)));
+    var io = el('span', 'sum-io', joinList(st.input) + ' → ' + txt(st.output, '—'));
+    io.setAttribute('title', io.textContent);
+    sum.appendChild(io);
+    sum.appendChild(el('span', 'sum-chev', '▸'));
+    d.appendChild(sum);
+    var body = el('div', 'step-body');
+    var row = el('div', 'seg-row');
+    row.appendChild(seg('输入', joinList(st.input)));
+    row.appendChild(el('span', 'seg-arrow', '→'));
+    row.appendChild(seg('动作', txt(st.action, '—'), true));
+    row.appendChild(el('span', 'seg-arrow', '→'));
+    row.appendChild(seg('输出', txt(st.output, '—')));
+    body.appendChild(row);
+    var brow = el('div', 'basis-row');
+    brow.appendChild(el('span', 'seg-k', '知识依据'));
+    var pills = el('div', 'pills');
+    var bs = st.basis || [];
+    if (!bs.length) pills.appendChild(el('span', 'basis-none', '本步无外部知识依赖（内置能力步）'));
+    bs.forEach(function (kid) { pills.appendChild(kbPill(kid)); });
+    brow.appendChild(pills);
+    var det = el('div', 'kb-detail');
+    det.hidden = true;
+    brow.appendChild(det);
+    bindPills(pills, det);
+    body.appendChild(brow);
+    if (st.exception) {
+      var ex = el('div', 'exc-strip');
+      ex.appendChild(el('b', null, '⚠ 异常分支：'));
+      ex.appendChild(document.createTextNode(st.exception));
+      body.appendChild(ex);
+    }
+    d.appendChild(body);
+    return d;
+  }
+
+  /* ---------- 模块 2 能力与任务流 ---------- */
+  function rCapabilities(w, data) {
+    subBlock(w, 'cap-legend', '模式图例与能力导航', function () {
+      var card = el('div', 'ke-card ke-pad');
+      var lg = el('div', 'mode-legend');
+      (data.modeLegend || []).forEach(function (m) {
+        var it = el('span', 'ke-lg-item ' + (MODE_CLS[m.key] || 'mode-analyze'));
+        it.appendChild(el('span', 'mode-dot'));
+        it.appendChild(el('b', null, m.label));
+        it.appendChild(el('span', 'lg-desc', txt(m.desc, '')));
+        lg.appendChild(it);
+      });
+      if (!(data.modeLegend || []).length) emptyBox(card, '暂无模式图例');
+      card.appendChild(lg);
+      var nav = el('div', 'cap-nav');
+      (data.capabilities || []).forEach(function (c) {
+        var a = el('a', 'ke-nav-a', c.id + ' · ' + txt(c.name, ''));
+        a.setAttribute('href', '#cap-' + c.id);
+        nav.appendChild(a);
+      });
+      card.appendChild(nav);
+      w.appendChild(card);
+    });
+    (data.capabilities || []).forEach(function (cap) {
+      subBlock(w, 'cap-' + cap.id, cap.id + ' ' + txt(cap.name, ''), function () {
+        var blk = el('div', 'cap-block ' + (MODE_CLS[cap.mode] || 'mode-analyze'));
+        var head = el('div', 'cap-head');
+        head.appendChild(el('span', 'cap-id', cap.id));
+        head.appendChild(el('span', 'cap-name', txt(cap.name, '未命名能力')));
+        head.appendChild(el('span', 'mode-badge', MODE_LABEL[cap.mode] || txt(cap.mode, '')));
+        head.appendChild(el('span', 'cap-n-steps', (cap.steps || []).length + ' 步'));
+        blk.appendChild(head);
+        var meta = el('div', 'cap-meta');
+        meta.appendChild(el('div', null, txt(cap.summary, '')));
+        meta.appendChild(el('div', 'cap-trigger', '触发：' + txt(cap.trigger, '—')));
+        blk.appendChild(meta);
+        var flow = el('div', 'flow');
+        (cap.steps || []).forEach(function (st) { flow.appendChild(renderStep(cap, st)); });
+        if (!(cap.steps || []).length) emptyBox(flow, '该能力暂无任务流步骤');
+        blk.appendChild(flow);
+        w.appendChild(blk);
+      });
+    });
+  }
+
+  /* ---------- 模块 3 走查例子 ---------- */
+  function rWalkthroughs(w, data) {
+    (data.walkthroughs || []).forEach(function (wk, i) {
+      subBlock(w, 'walk-' + (i + 1), '走查例 ' + (i + 1) + '（' + wk.capability + '）', function () {
+        var card = el('div', 'ke-card ke-pad');
+        var tag = el('div', 'walk-tag');
+        tag.appendChild(el('b', null, '能力：' + wk.capability + ' · ' + txt(wk.capName, '')));
+        tag.appendChild(document.createTextNode(' —— 演示「回答是怎么从任务流走出来的」，点击执行路径可跳到对应步骤卡'));
+        card.appendChild(tag);
+        var chat = el('div', 'chat');
+        var u = el('div', 'bubble bubble-u');
+        u.appendChild(el('span', 'who', '用户'));
+        u.appendChild(el('p', 'bubble-p', txt(wk.q, '—')));
+        chat.appendChild(u);
+        var a = el('div', 'bubble bubble-a');
+        a.appendChild(el('span', 'who', '助手 · ' + txt((data.scenario || {}).name, '智能体')));
+        (wk.answer || []).forEach(function (p) { a.appendChild(el('p', 'bubble-p', p)); });
+        var prow = el('div', 'path-row');
+        prow.appendChild(el('span', 'path-k', '执行路径'));
+        (wk.path || []).forEach(function (p, pi) {
+          if (pi) prow.appendChild(el('span', 'path-arrow', '→'));
+          var chip = el('button', 'path-chip', p.cap + '·步骤' + p.step);
+          chip.setAttribute('type', 'button');
+          chip.setAttribute('data-step', p.cap + '-' + p.step);
+          chip.setAttribute('title', '跳转并展开 ' + p.cap + ' 步骤 ' + p.step);
+          prow.appendChild(chip);
+        });
+        if (!(wk.path || []).length) prow.appendChild(el('span', 'basis-none', '—'));
+        a.appendChild(prow);
+        chat.appendChild(a);
+        card.appendChild(chat);
+        w.appendChild(card);
+      });
+    });
+    if (!(data.walkthroughs || []).length) {
+      subBlock(w, 'walk-none', '走查例', function () {
+        var card = el('div', 'ke-card ke-pad');
+        emptyBox(card, '暂无走查例子');
+        w.appendChild(card);
+      });
+    }
+  }
+
+  /* ---------- 模块 4 边界与禁区 ---------- */
+  function rBoundaries(w, data) {
+    (data.boundaries || []).forEach(function (g) {
+      subBlock(w, 'b-' + g.key, txt(g.title, ''), function () {
+        var card = el('div', 'ke-card ke-pad b-card-page tone-' + (g.tone || 'mid'));
+        var head = el('div', 'b-head');
+        head.appendChild(el('span', 'b-icon', txt(g.icon, '•')));
+        head.appendChild(el('b', null, txt(g.title, '')));
+        head.appendChild(el('span', 'b-n', (g.items || []).length + ' 条'));
+        card.appendChild(head);
+        var ul = el('ul', 'ke-ul');
+        (g.items || []).forEach(function (it) { ul.appendChild(el('li', null, it)); });
+        if (!(g.items || []).length) emptyBox(card, '暂无条目');
+        card.appendChild(ul);
+        w.appendChild(card);
+      });
+    });
+  }
+
+  /* ---------- 模块 5 需要客户提供的材料 ---------- */
+  function rMaterials(w, data) {
+    subBlock(w, 'mat-list', '材料清单', function () {
+      var ms = data.materials || [];
+      var card = el('div', 'ke-card ke-pad');
+      card.appendChild(el('p', 'ke-note', '以下材料到位前，挂靠该材料的能力以降级模式运行（见任务流异常分支）。'));
+      if (!ms.length) { emptyBox(card, '暂无材料清单'); w.appendChild(card); return; }
+      var sc = el('div', 'ke-scroll');
+      var tb = el('table', 'ke-table');
+      var thead = el('thead'), trh = el('tr');
+      ['材料', '说明', '用途（挂靠能力）', '优先级', '现状'].forEach(function (h) { trh.appendChild(el('th', null, h)); });
+      thead.appendChild(trh); tb.appendChild(thead);
+      var tbody = el('tbody');
+      ms.forEach(function (r) {
+        var tr = el('tr');
+        tr.appendChild(withTitle(el('td', 'ke-td-strong', txt(r.name, '—')), txt(r.name, '—')));
+        tr.appendChild(withTitle(el('td', null, txt(r.detail, '—')), txt(r.detail, '—')));
+        tr.appendChild(withTitle(el('td', null, txt(r.why, '—')), txt(r.why, '—')));
+        var tdP = el('td');
+        var lv = r.priority === '高' ? 'hi' : (r.priority === '中' ? 'mid' : 'low');
+        tdP.appendChild(el('span', 'ke-lv-chip ke-lv-chip-' + lv, txt(r.priority, '—')));
+        tr.appendChild(tdP);
+        var tdSt = el('td');
+        tdSt.appendChild(el('span', 'ke-st ' + (MAT_ST[r.status] || 'ke-st-info'), txt(r.status, '—')));
+        tr.appendChild(tdSt);
+        tbody.appendChild(tr);
+      });
+      tb.appendChild(tbody);
+      sc.appendChild(tb);
+      card.appendChild(sc);
+      w.appendChild(card);
+    });
+  }
+
+  /* ---------- 页脚 ---------- */
+  function rFooter(app, data) {
+    var f = (data || {}).footer || {};
+    var foot = el('footer', 'ke-footer');
+    var w = el('div', 'ke-wrap ke-footer-in');
+    if (f.generatedBy) w.appendChild(el('div', null, f.generatedBy));
+    if (f.sources) w.appendChild(el('div', null, f.sources));
+    w.appendChild(el('div', null, txt(f.fine, '单文件离线页 · 零外部依赖 · 深浅色自适应 · 打印自动展开折叠')));
+    foot.appendChild(w);
+    app.appendChild(foot);
+  }
+
+  /* ---------- 总装 ---------- */
+  var RENDERS = {
+    'sc-scenario': rScenario,
+    'sc-cap': rCapabilities,
+    'sc-walk': rWalkthroughs,
+    'sc-bound': rBoundaries,
+    'sc-mat': rMaterials
+  };
+  function renderAll(data) {
+    var app = document.getElementById('ke-app');
+    if (!app) throw new Error('未找到挂载点 #ke-app');
+    while (app.firstChild) app.removeChild(app.firstChild);
+    TOC_GROUPS.length = 0;
+    KMAP = {};
+    (data.knowledge || []).forEach(function (k) { KMAP[k.id] = k; });
+
+    rMeta(app, data);
+    app.appendChild(rNav());
+
+    SECTIONS.forEach(function (s) {
+      try {
+        var w = sectionShell(app, s);
+        RENDERS[s.id](w, data);
+      } catch (e) {
+        var c = el('div', 'ke-card ke-pad');
+        emptyBox(c, '「' + s.name + '」模块渲染失败：' + (e && e.message ? e.message : e));
+        app.appendChild(c);
+        if (window.console && console.error) console.error(e);
+      }
+    });
+
+    rFooter(app, data);
+  }
+
+  /* ===================== 导航工具（目录树 / 进度条 / 回顶部 / 抽屉 / 滚动高亮）
+     全部可降级：任一失败只失去对应交互，不影响正文渲染。 ===================== */
+  function ensureEl(id, tag) {
+    var n = document.getElementById(id);
+    if (!n) { n = el(tag || 'div'); n.id = id; document.body.appendChild(n); }
+    return n;
+  }
+  function buildToc() {
+    var toc = ensureEl('ke-toc', 'nav');
+    while (toc.firstChild) toc.removeChild(toc.firstChild);
+    toc.appendChild(el('div', 'ke-toc-title', '页面目录'));
+    TOC_GROUPS.forEach(function (g) {
+      var a = el('a', 'ke-toc-a ke-toc-dom', '模块 ' + g.no + ' · ' + g.name);
+      a.setAttribute('href', '#' + g.id);
+      a.setAttribute('data-toc', g.id);
+      toc.appendChild(a);
+      g.items.forEach(function (it) {
+        var s = el('a', 'ke-toc-a ke-toc-sub', it.title);
+        s.setAttribute('href', '#' + it.id);
+        s.setAttribute('data-toc', it.id);
+        s.setAttribute('data-toc-dom', g.id);
+        toc.appendChild(s);
+      });
+    });
+    toc.hidden = false;
+  }
+  function setupDrawer() {
+    var toc = document.getElementById('ke-toc');
+    if (!toc) return;
+    var btn = ensureEl('ke-toc-toggle', 'button');
+    var ov = ensureEl('ke-toc-overlay', 'div');
+    function close() {
+      toc.classList.remove('open');
+      ov.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+    }
+    btn.addEventListener('click', function () {
+      if (toc.classList.contains('open')) close();
+      else { toc.classList.add('open'); ov.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+    });
+    ov.addEventListener('click', close);
+    toc.addEventListener('click', function (ev) {
+      var t = ev && ev.target;
+      if (t && t.tagName === 'A') close();
+    });
+    btn.hidden = false;
+  }
+  function setupProgress() {
+    var bar = ensureEl('ke-progress', 'div');
+    var inr = document.getElementById('ke-progress-in');
+    if (!inr) { inr = el('div'); inr.id = 'ke-progress-in'; bar.appendChild(inr); }
+    var topBtn = ensureEl('ke-top-btn', 'button');
+    topBtn.setAttribute('type', 'button');
+    topBtn.setAttribute('title', '回到顶部');
+    topBtn.setAttribute('aria-label', '回到顶部');
+    topBtn.textContent = '↑';
+    topBtn.hidden = false;
+    function upd() {
+      var doc = document.documentElement;
+      var max = (doc.scrollHeight || 0) - (doc.clientHeight || 0);
+      var y = window.scrollY || window.pageYOffset || doc.scrollTop || 0;
+      var p = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+      inr.style.width = (p * 100).toFixed(2) + '%';
+      if (y > (window.innerHeight || doc.clientHeight || 0)) topBtn.classList.add('show');
+      else topBtn.classList.remove('show');
+    }
+    var ticking = false;
+    window.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      if (typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(function () { ticking = false; upd(); });
+      } else { ticking = false; upd(); }
+    });
+    bar.hidden = false;
+    upd();
+  }
+  function setupTopBtn() {
+    var btn = document.getElementById('ke-top-btn');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      catch (e) { window.scrollTo(0, 0); }
+    });
+  }
+  function setupTocHighlight() {
+    if (typeof window.IntersectionObserver !== 'function') return; /* 降级：目录仍是可点击的锚点列表 */
+    var toc = document.getElementById('ke-toc');
+    if (!toc) return;
+    var order = [], inBand = {}, linkCache = {}, subDom = {};
+    TOC_GROUPS.forEach(function (g) {
+      order.push(g.id);
+      subDom[g.id] = g.id;
+      g.items.forEach(function (it) { order.push(it.id); subDom[it.id] = g.id; });
+    });
+    function linkFor(id) {
+      if (linkCache[id]) return linkCache[id];
+      var as = toc.children;
+      for (var i = 0; i < as.length; i++) {
+        if (as[i].tagName === 'A' && as[i].getAttribute('data-toc') === id) { linkCache[id] = as[i]; return as[i]; }
+      }
+      return null;
+    }
+    var current = null;
+    function setActive(id) {
+      if (current === id) return;
+      current = id;
+      TOC_GROUPS.forEach(function (g) {
+        var dl = linkFor(g.id);
+        var domAct = (id === g.id);
+        g.items.forEach(function (it) {
+          var sl = linkFor(it.id);
+          if (!sl) return;
+          if (it.id === id) { sl.classList.add('act'); domAct = true; }
+          else sl.classList.remove('act');
+        });
+        if (!dl) return;
+        if (domAct) dl.classList.add('act');
+        else dl.classList.remove('act');
+      });
+    }
+    function recalc() {
+      for (var i = 0; i < order.length; i++) {
+        if (inBand[order[i]]) { setActive(order[i]); return; }
+      }
+    }
+    var io = new window.IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { inBand[en.target.id] = !!en.isIntersecting; });
+      recalc();
+    }, { rootMargin: '-12% 0px -68% 0px', threshold: 0 });
+    order.forEach(function (id) {
+      var t = document.getElementById(id);
+      if (t) io.observe(t);
+    });
+  }
+  function setupNavTools() {
+    function safe(name, fn) {
+      try { fn(); }
+      catch (e) { if (window.console && console.warn) console.warn('导航工具「' + name + '」初始化失败（已降级）：', e); }
+    }
+    safe('目录', buildToc);
+    safe('抽屉', setupDrawer);
+    safe('进度条', setupProgress);
+    safe('滚动高亮', setupTocHighlight);
+    safe('回顶部', setupTopBtn);
+  }
+
+  /* ---------- 走查执行路径：点击展开 + 滚动定位 + 高亮闪烁 ---------- */
+  function setupPathChips() {
+    document.addEventListener('click', function (ev) {
+      var t = ev.target;
+      var chip = t && t.closest ? t.closest('.path-chip') : null;
+      if (!chip) return;
+      var target = document.getElementById('step-' + chip.getAttribute('data-step'));
+      if (!target) return;
+      if (target.tagName === 'DETAILS') target.setAttribute('open', '');
+      try { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      catch (e) { target.scrollIntoView(); }
+      target.classList.remove('flash');
+      void target.offsetWidth; /* 重启动画 */
+      target.classList.add('flash');
+      window.setTimeout(function () { target.classList.remove('flash'); }, 2400);
+    });
+  }
+
+  /* ---------- 打印：展开全部折叠 ---------- */
+  var openState = [];
+  function beforePrint() {
+    var ds = document.querySelectorAll('details');
+    openState = [];
+    ds.forEach(function (d) { openState.push(d.hasAttribute('open')); d.setAttribute('open', ''); });
+  }
+  function afterPrint() {
+    var ds = document.querySelectorAll('details');
+    ds.forEach(function (d, i) { if (openState[i] === false) d.removeAttribute('open'); });
+  }
+  window.addEventListener('beforeprint', beforePrint);
+  window.addEventListener('afterprint', afterPrint);
+
+  /* ---------- 启动 ---------- */
+  function main() {
+    var raw = document.getElementById('ke-scenario-data');
+    if (!raw) throw new Error('未找到数据块 #ke-scenario-data');
+    var text = raw.textContent.replace(/^\s+|\s+$/g, '');
+    var data;
+    try { data = JSON.parse(text); }
+    catch (e) { throw new Error('内嵌数据 JSON 解析失败：' + (e && e.message ? e.message : e)); }
+    if (!data || typeof data !== 'object') throw new Error('内嵌数据格式不正确');
+    renderAll(data);
+    try { setupNavTools(); } catch (e) { if (window.console && console.warn) console.warn(e); }
+    try { setupPathChips(); } catch (e) { if (window.console && console.warn) console.warn(e); }
+  }
+  try { main(); }
+  catch (e) {
+    errBar(e && e.message ? e.message : String(e));
+    if (window.console && console.error) console.error(e);
+  }
+})();
+</script>
+</body>
+</html>
